@@ -1,5 +1,5 @@
-// Spielablauf: ein Nachtwald mit Gelände, Himmel, Mond, Bäumen und Wind, in dem man sich umsieht.
-// In der Entwicklungsversion kommt der Admin-Bereich (F2) mit Flugmodus dazu.
+// Spielablauf: ein Nachtwald mit Gelände, Himmel, Mond, Bäumen und Wind, durch den man in der
+// Ego-Perspektive läuft. In der Entwicklungsversion kommt der Admin-Bereich (F2) mit Flugmodus dazu.
 import * as THREE from 'three';
 import { GameRenderer, QUALITY, QUALITY_ORDER } from '../core/renderer.js';
 import { Input } from '../core/input.js';
@@ -11,15 +11,16 @@ import { Terrain } from '../world/terrain.js';
 import { Wind } from '../world/wind.js';
 import { WindSound } from '../world/windsound.js';
 import { Forest } from '../world/forest.js';
+import { CollisionWorld } from '../world/collision.js';
+import { Player } from './player.js';
 import { Overlay } from '../ui/overlay.js';
 
 const WORLD_SEED = 1337; // gleicher Startwert = gleiche Welt
-const EYE_HEIGHT = 1.7; // Augenhöhe in Metern
+const SPRINT_FOV = 5; // so viel Grad weiter wird das Blickfeld beim Sprinten
 const LOOK_SPEED = 0.0022; // Drehung (Bogenmaß) pro Pixel Mausbewegung bei Empfindlichkeit 1
 const MAX_PITCH = THREE.MathUtils.degToRad(85);
 const SHADOW_RANGE = 60; // Halbe Kantenlänge des Bereichs mit Mondschatten (Meter)
 const FADE_IN_SPEED = 1.4;
-const SETTLE_SPEED = 6; // wie schnell die Kamera nach dem Fliegen auf Augenhöhe zurücksinkt
 const START_VIEW = { yaw: 0.45, pitch: 0.1 }; // Blick über die Wiese, den Mond links oben (Bogenmaß, Yaw 0 = Norden)
 
 // Stimmung der Nacht
@@ -56,6 +57,9 @@ export class Game {
     this.fade = 1;
     this.admin = null; // Admin-Bereich, nur in der Entwicklungsversion
     this.flyCam = null; // gesetzt, solange der Flugmodus an ist
+    this.fovKick = 0; // 0 … 1: weiteres Blickfeld beim Sprinten
+    // Steuerbefehle für den Spieler, jedes Bild neu aus den Tasten gefüllt
+    this.controls = { forward: 0, right: 0, sprint: false, sneak: false, crouchToggle: false, jump: false, yaw: 0 };
     this.loop = this.loop.bind(this);
   }
 
@@ -87,8 +91,11 @@ export class Game {
     await step(0.45, 'Der Wald wächst …');
     this.wind = new Wind();
     this.windSound = new WindSound(this.audio, this.wind);
-    this.forest =new Forest({ terrain: this.terrain, wind: this.wind, seed: WORLD_SEED, opening: MEADOW_DIRECTION });
+    this.forest = new Forest({ terrain: this.terrain, wind: this.wind, seed: WORLD_SEED, opening: MEADOW_DIRECTION });
     this.scene.add(this.forest.group);
+    this.collision = new CollisionWorld();
+    this.collision.addCircles(this.forest.colliders); // Stämme und große Felsen halten auf
+    this.player = new Player({ terrain: this.terrain, collision: this.collision });
 
     await step(0.65, 'Mond und Sterne gehen auf …');
     this.sky = new Sky({ moonDirection: MOON_DIRECTION, zenith: new THREE.Color(NIGHT.zenith), horizon });
@@ -159,10 +166,36 @@ export class Game {
     const p = this.camera.position;
     if (this.flyCam) {
       this.flyCam.update(dt, this.input, p, this.yaw, this.pitch, this.flyLimits);
+      this.player.follow(p); // schaltet man den Flugmodus aus, fällt der Spieler von hier
     } else {
-      // Stehen: Augenhöhe über dem Boden halten; nach dem Fliegen sanft hinabsinken.
-      p.y = damp(p.y, this.terrain.heightAt(p.x, p.z) + EYE_HEIGHT, SETTLE_SPEED, dt);
+      this.player.update(dt, this.readControls());
+      p.copy(this.player.position).add(this.player.eye);
     }
+    this.updateFov(dt);
+  }
+
+  /** Tasten → Steuerbefehle. Pfeiltasten gehen wie W A S D. */
+  readControls() {
+    const { input, controls } = this;
+    const held = (...codes) => codes.some((code) => input.down(code));
+    controls.forward = Number(held('KeyW', 'ArrowUp')) - Number(held('KeyS', 'ArrowDown'));
+    controls.right = Number(held('KeyD', 'ArrowRight')) - Number(held('KeyA', 'ArrowLeft'));
+    controls.sprint = held('ShiftLeft', 'ShiftRight');
+    controls.sneak = held('AltLeft', 'AltRight');
+    controls.crouchToggle = input.pressed('KeyC');
+    controls.jump = input.pressed('Space');
+    controls.yaw = this.yaw;
+    return controls;
+  }
+
+  /** Beim Sprinten wird das Blickfeld etwas weiter – das verstärkt das Gefühl von Tempo. */
+  updateFov(dt) {
+    const sprinting = !this.flyCam && this.player.sprinting && this.player.speed > 4;
+    const kick = damp(this.fovKick, sprinting ? 1 : 0, 4, dt);
+    if (Math.abs(kick - this.fovKick) < 1e-4) return;
+    this.fovKick = kick;
+    this.camera.fov = this.settings.get('fov') + SPRINT_FOV * kick;
+    this.camera.updateProjectionMatrix();
   }
 
   updateView() {
@@ -174,9 +207,10 @@ export class Game {
     this.moonLight.position.copy(p).addScaledVector(MOON_DIRECTION, 120);
   }
 
-  /** Kamera auf den Startpunkt in der Lichtung, Blick wie beim Spielbeginn. */
+  /** Spieler auf den Startpunkt in der Lichtung, Blick wie beim Spielbeginn. */
   placeAtStart() {
-    this.camera.position.set(0, this.terrain.heightAt(0, 0) + EYE_HEIGHT, 0);
+    this.player.place(0, 0);
+    this.camera.position.copy(this.player.position).add(this.player.eye);
     this.yaw = START_VIEW.yaw;
     this.pitch = START_VIEW.pitch;
     this.updateView();
@@ -240,7 +274,7 @@ export class Game {
     } else if (key === 'showDebug') {
       this.overlay.setDebugVisible(value);
     } else if (key === 'fov') {
-      this.camera.fov = value;
+      this.camera.fov = value + SPRINT_FOV * this.fovKick;
       this.camera.updateProjectionMatrix();
     }
   }
@@ -267,6 +301,7 @@ export class Game {
       wind: this.wind.strength,
       sound: this.audio, // Zustand und Pegel liest die Debug-Anzeige nur, wenn sie sichtbar ist
       flying: Boolean(this.flyCam),
+      player: this.player,
       position: this.camera.position,
       heading: (((-THREE.MathUtils.radToDeg(this.yaw)) % 360) + 360) % 360, // im Uhrzeigersinn ab Norden
       pitch: THREE.MathUtils.radToDeg(this.pitch),

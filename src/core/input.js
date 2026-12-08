@@ -4,8 +4,9 @@
 // (Pointer Lock). Klappt das wiederholt nicht, geht es ersatzweise mit gedrückter Maustaste.
 import { clamp } from './math.js';
 
-// Funktionstasten des Spiels: Der Browser soll dabei nichts eigenes tun (F3 öffnet sonst die Suche).
-const GAME_KEYS = new Set(['F2', 'F3', 'F4']);
+// Tasten des Spiels, bei denen der Browser nichts eigenes tun soll: F3 öffnet sonst die Suche,
+// Alt (Schleichen) in manchen Browsern die Menüleiste.
+const GAME_KEYS = new Set(['F2', 'F3', 'F4', 'AltLeft', 'AltRight']);
 
 // Tasten, mit denen der Browser sonst scrollt oder den Fokus wechselt. Hat ein Bedienelement
 // den Fokus (Regler, Häkchen, Knopf), bekommt es diese Tasten wie gewohnt.
@@ -44,7 +45,7 @@ export class Input {
     this.lockPending = false; // Einfangen angefragt, Antwort steht noch aus
 
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
-    window.addEventListener('keyup', (e) => this.held.delete(e.code));
+    window.addEventListener('keyup', (e) => this.onKeyUp(e));
     window.addEventListener('blur', () => this.reset());
     window.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.dragging = false;
@@ -103,6 +104,12 @@ export class Input {
     if (GAME_KEYS.has(e.code) || (PAGE_KEYS.has(e.code) && !isControl(e.target))) e.preventDefault();
     if (!e.repeat) this.justPressed.add(e.code);
     this.held.add(e.code);
+  }
+
+  onKeyUp(e) {
+    this.held.delete(e.code);
+    // Firefox öffnet die Menüleiste erst beim Loslassen von Alt – auch das abfangen.
+    if (GAME_KEYS.has(e.code) && !isTyping(e.target)) e.preventDefault();
   }
 
   onMouseDown(e) {

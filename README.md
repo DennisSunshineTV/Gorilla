@@ -4,7 +4,7 @@ Ein 3D-Survival-Horror-Spiel im Browser: Du bist allein in einem dunklen Wald �
 
 Gebaut wie Abyssal: reines JavaScript mit [Three.js](https://threejs.org/) und [Vite](https://vite.dev/), ohne Spiel-Engine. Modelle, Texturen, Geräusche und Musik entstehen aus Code – es gibt keine Bild-, Modell- oder Audiodateien.
 
-> **Stand:** Phase 0 fertig (Schritt 0.3) – ein nächtlicher Wald mit Wind zum Umsehen und Zuhören, in der Entwicklungsversion mit Admin-Bereich und Flugmodus. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
+> **Stand:** Schritt 1.1 – du läufst in der Ego-Perspektive durch einen nächtlichen Wald mit Wind; in der Entwicklungsversion mit Admin-Bereich und Flugmodus. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
 
 ## Starten
 
@@ -18,11 +18,16 @@ npm run preview    # gebaute Version unter http://localhost:4173 ansehen
 npm run build:single  # das ganze Spiel als eine Datei: dist-single/index.html
 ```
 
-## Steuerung (Schritt 0.3)
+## Steuerung (Schritt 1.1)
 
 | Eingabe | Funktion |
 |---|---|
 | Klick ins Bild | Maus einfangen, dann mit der Maus umsehen |
+| W A S D oder Pfeiltasten | gehen |
+| Shift (halten) | sprinten |
+| Alt (halten) | schleichen: langsam und leise |
+| C | ducken an/aus: am langsamsten, leise und schwerer zu sehen |
+| Leertaste | springen (geduckt: aufstehen) |
 | Esc | Maus wieder freigeben |
 | F2 | Admin-Bereich öffnen und schließen – nur in der Entwicklungsversion (`npm run dev`) |
 | F3 | Debug-Anzeige: Bildrate, Grafikstufe, Bäume und Pflanzen, Wind, Position, Blickrichtung |
@@ -41,7 +46,7 @@ Werkzeuge zum Ansehen und Einstellen der Welt. Die veröffentlichte Fassung (`np
 
 | Werkzeug | Funktion |
 |---|---|
-| Flugmodus | Frei fliegen: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> in Blickrichtung, <kbd>Shift</kbd> schneller, <kbd>Leertaste</kbd> hoch, <kbd>C</kbd> runter. Ohne Flugmodus sinkt die Kamera sanft auf Augenhöhe zurück. |
+| Flugmodus | Frei fliegen: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> in Blickrichtung, <kbd>Shift</kbd> schneller, <kbd>Leertaste</kbd> hoch, <kbd>C</kbd> runter. Schaltest du ihn aus, fällst du von dort zu Boden. |
 | Zurück zum Start | Kamera auf den Startpunkt in der Lichtung, Blick zum Mond |
 | Nebel | Nebeldichte; daneben steht, wie weit man ungefähr sieht. Der Wald zeichnet nur, was nicht im Nebel verschwindet. |
 | Wind | Grundstärke des Windes; die Böen kommen von selbst dazu |
@@ -63,8 +68,8 @@ src/
   core/                Renderer mit Bildeffekten und Grafikstufen, Eingabe, Einstellungen,
                        Browser-Speicher, Mathe und Rauschen, Texturen aus Code, Klang-Engine
   world/               Gelände, Nachthimmel, Wind mit Windgeräusch, Baummodelle, Wald (Verteilung
-                       von Bäumen, Felsen, Farnen und Gras, Nah- und Fernform)
-  game/                Spielablauf, Flugmodus (nur Entwicklung)
+                       von Bäumen, Felsen, Farnen und Gras, Nah- und Fernform), Zusammenstöße
+  game/                Spielablauf, Spieler (Ego-Steuerung), Flugmodus (nur Entwicklung)
   ui/                  Einblendungen (Bedienhinweis, Meldungen, Debug-Anzeige),
                        Admin-Bereich (nur Entwicklung)
 ```

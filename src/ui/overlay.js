@@ -3,12 +3,17 @@
 /** Bedienhinweise; F2 erscheint nur, wenn es den Admin-Bereich gibt (Entwicklungsversion). */
 function createHints(admin) {
   const keys = `${admin ? '<kbd>F2</kbd> Admin · ' : ''}<kbd>F3</kbd> Debug-Anzeige · <kbd>F4</kbd> Grafikstufe · <kbd>M</kbd> Ton`;
+  const move =
+    '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gehen · <kbd>Shift</kbd> sprinten · ' +
+    '<kbd>Alt</kbd> schleichen · <kbd>C</kbd> ducken · <kbd>Leertaste</kbd> springen';
   return {
     click:
       '<b>Klicke ins Bild</b>, um dich mit der Maus umzusehen.<br>' +
+      `<span class="sub">${move}</span><br>` +
       `<span class="sub"><kbd>Esc</kbd> Maus freigeben · ${keys}</span>`,
     drag:
       'Halte die <b>linke Maustaste</b> gedrückt und bewege die Maus, um dich umzusehen.<br>' +
+      `<span class="sub">${move}</span><br>` +
       `<span class="sub">${keys}</span>`,
   };
 }
@@ -100,7 +105,7 @@ export class Overlay {
     const f = s.forest;
     const heading = Math.round(s.heading) % 360;
     return [
-      'GORILLA · Schritt 0.3',
+      'GORILLA · Schritt 1.1',
       `FPS       ${num(this.fps)} (${num(this.frameMs, 1)} ms)`,
       `Grafik    ${s.quality} · ${num(s.pixelRatio, 2)}× · ${s.renderWidth}×${s.renderHeight}`,
       `Zeichnen  ${s.calls} Aufrufe · ${num(s.triangles / 1000, 1)} Tsd. Dreiecke`,
@@ -109,7 +114,7 @@ export class Overlay {
       `Ton       ${soundText(s.sound)}`,
       `Position  ${num(p.x, 1)} / ${num(p.y, 1)} / ${num(p.z, 1)}`,
       `Blick     ${heading}° ${COMPASS[Math.round(heading / 45) % 8]} · Neigung ${num(s.pitch)}°`,
-      `Modus     ${s.flying ? 'Flugmodus' : 'Stehen'}`,
+      `Spieler   ${s.flying ? 'Flugmodus' : `${s.player.modeText} · ${num(s.player.speed, 1)} m/s`}`,
       `Maus      ${s.locked ? 'eingefangen' : s.dragMode ? 'Ersatzmodus (Ziehen)' : 'frei'}`,
     ].join('\n');
   }

@@ -1,6 +1,6 @@
 # GORILLA – Projekt- und Entwicklungsplan
 
-**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Schritte 0.1 bis 0.3: Fundament, Testwald mit Admin-Grundlage, Klang) · **Als Nächstes:** Phase 1 (Spieler)
+**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Schritt 1.1 (Ego-Steuerung) · **Als Nächstes:** 1.2 Gesundheit und Ausdauer
 
 > **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
 
@@ -349,7 +349,12 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
 
 ### Phase 1 – Spieler
 
-- **1.1** Ego-Steuerung: Laufen, Sprinten, Schleichen, Ducken, Springen.
+- **1.1** *(fertig)* Ego-Steuerung: Laufen, Sprinten, Schleichen, Ducken, Springen.
+  - Tempo: gehen 3 m/s, sprinten 6, schleichen 1,6, geduckt 1,4; Sprung knapp 70 cm. Pfeiltasten gehen wie W A S D.
+  - Tasten: Shift sprinten, Alt schleichen, C ducken (an/aus), Leertaste springen. Ducken liegt nicht auf Strg, weil Strg+W im Browser den Tab schließt.
+  - Stämme und große Felsen halten auf, man gleitet an ihnen entlang; steile Hänge bremsen bergauf; der Weltrand hält.
+  - Kamera wippt leicht mit den Schritten, sackt bei Landungen kurz ein; beim Sprinten wird das Blickfeld etwas weiter.
+  - Jeder Schritt meldet sich (Grundlage für Schrittgeräusche in 1.4). Flugmodus aus: Man fällt von der Flughöhe zu Boden.
 - **1.2** Gesundheit und Ausdauer mit einfachem HUD.
 - **1.3** Interaktion und Taschenlampe.
 - **1.4** Schritte und Geräusche; Lautstärke in der Debug-Anzeige sichtbar.
@@ -464,5 +469,9 @@ Deine Rückmeldungen arbeite ich jederzeit ein, auch rückwirkend. Wo du sonst e
 - **Konten:** Gespielt wird nur mit Konto, wie bei Abyssal (Phase 6.2).
 - **Spielkonzept:** Abschnitt 3 gilt als Richtschnur.
 - **Arbeitsweise:** Nach Schritt 0.2 hast du entschieden, dass ich ohne Rückfrage bis zum Projektende weiterarbeite (Abschnitt 11).
+
+**Von mir gewählt (änderbar, sag Bescheid):**
+
+- **Steuerung (1.1):** Ducken auf C statt Strg, weil Strg+W im Browser den Tab schließt und sich das nicht verhindern lässt. Schleichen auf Alt (mit dem Daumen gut erreichbar). Ducken schaltet um, statt gehalten zu werden.
 
 **Später zu klären:** Technik für den Multiplayer, Story und Setting, Adresse der Veröffentlichung.
