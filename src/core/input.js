@@ -4,8 +4,12 @@
 // (Pointer Lock). Klappt das wiederholt nicht, geht es ersatzweise mit gedrückter Maustaste.
 import { clamp } from './math.js';
 
-// Tasten, bei denen der Browser sonst selbst etwas tun würde (scrollen, Suche öffnen …).
-const BLOCKED_KEYS = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F3', 'F4']);
+// Funktionstasten des Spiels: Der Browser soll dabei nichts eigenes tun (F3 öffnet sonst die Suche).
+const GAME_KEYS = new Set(['F2', 'F3', 'F4']);
+
+// Tasten, mit denen der Browser sonst scrollt oder den Fokus wechselt. Hat ein Bedienelement
+// den Fokus (Regler, Häkchen, Knopf), bekommt es diese Tasten wie gewohnt.
+const PAGE_KEYS = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 // Manche Browser melden beim Einfangen der Maus einzelne riesige Sprünge.
 const MAX_MOUSE_STEP = 250;
@@ -13,8 +17,18 @@ const MAX_MOUSE_STEP = 250;
 // Nach so vielen fehlgeschlagenen Versuchen, die Maus einzufangen, gilt der Ersatzmodus.
 const LOCK_FAILURES_FOR_DRAG = 2;
 
-const isTyping = (target) =>
-  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+// Eingabefelder ohne Text: Tasten zählen dort weiter fürs Spiel.
+const NON_TEXT_INPUTS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color']);
+
+/** Hier wird gerade Text eingegeben – dann gehören die Tasten nicht dem Spiel. */
+function isTyping(target) {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target.tagName === 'INPUT') return !NON_TEXT_INPUTS.has(target.type);
+  return target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
+}
+
+const isControl = (target) => target instanceof HTMLElement && /^(INPUT|BUTTON|SELECT|TEXTAREA)$/.test(target.tagName);
 
 export class Input {
   constructor(element) {
@@ -64,6 +78,11 @@ export class Input {
     }
   }
 
+  /** Gibt die Maus wieder frei, z. B. wenn sich ein Fenster mit Bedienelementen öffnet. */
+  exitLock() {
+    if (document.pointerLockElement === this.element) document.exitPointerLock();
+  }
+
   /** Am Ende jedes Bildes aufrufen. */
   endFrame() {
     this.justPressed.clear();
@@ -81,7 +100,7 @@ export class Input {
 
   onKeyDown(e) {
     if (isTyping(e.target)) return;
-    if (BLOCKED_KEYS.has(e.code)) e.preventDefault();
+    if (GAME_KEYS.has(e.code) || (PAGE_KEYS.has(e.code) && !isControl(e.target))) e.preventDefault();
     if (!e.repeat) this.justPressed.add(e.code);
     this.held.add(e.code);
   }

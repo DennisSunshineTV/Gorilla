@@ -1,6 +1,6 @@
 # GORILLA – Projekt- und Entwicklungsplan
 
-**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Schritt 0.1 (Fundament) – wartet auf deinen Test
+**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Schritt 0.1 (Fundament) · Schritt 0.2 (Testwald und Admin-Grundlage) – wartet auf deinen Test
 
 > **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
 
@@ -100,7 +100,7 @@ Gorilla/                       C:\Users\windo\Documents\React\Gorilla\Gorilla
 ├── vite.config.js             relative Pfade wie bei Abyssal
 ├── README.md                  Steuerung, Inhalt, Technik
 ├── Docs/                      dieser Plan
-├── scripts/                   screenshot.mjs (Test-Screenshots), ab 0.2 inline-build.mjs (Einzeldatei-Build)
+├── scripts/                   screenshot.mjs (Test-Screenshots), ab 0.3 inline-build.mjs (Einzeldatei-Build)
 ├── public/api/                (optional) PHP für das Registrierungs-Log wie bei Abyssal
 └── src/
     ├── main.js                Einstieg, Fehleranzeige
@@ -321,7 +321,7 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
 
 ### Phase 0 – Fundament
 
-- **0.1** *(umgesetzt, wartet auf deinen Test)* React-Vorlage gelöscht, eigenes Fundament angelegt:
+- **0.1** *(fertig)* React-Vorlage gelöscht, eigenes Fundament angelegt:
   - Ladebildschirm mit Fortschritt und verständlicher Fehlermeldung, z. B. wenn WebGL 2 fehlt.
   - Renderer mit Bildeffekten (Leuchten, Vignette, Filmkorn, Einblenden) und vier Grafikstufen.
   - Eingabe: Maus wird eingefangen; klappt das nicht, Umsehen mit gedrückter Maustaste.
@@ -330,7 +330,15 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
   - Tasten: F3 Debug-Anzeige, F4 Grafikstufe.
   - Screenshot-Werkzeug für meine Prüfungen.
   - Erster Commit nach deinem OK.
-- **0.2** Testwald mit Bäumen aus Code; Klang-Engine mit Wind; Grundlage des Admin-Bereichs; Einzeldatei-Build.
+- **0.2** *(umgesetzt, wartet auf deinen Test)* Testwald und Grundlage des Admin-Bereichs:
+  - Dichter Nachtwald aus Code: Fichten (zwei Formen), Kiefern und tote Bäume, je in einer genauen Form für die Nähe und einer einfachen für die Ferne.
+  - Lichtung am Startpunkt, die sich zum Mond hin zu einer Wiese öffnet; dichte und lichte Waldstellen, keine Bäume an steilen Hängen.
+  - Felsen, Farne und Gras rund um die Kamera.
+  - Wind mit Böen: Bäume, Farne, Gras und ihre Schatten wiegen sich.
+  - Bäume hinter dem Nebel werden nicht gezeichnet.
+  - Liste der Stämme und großen Felsen für Zusammenstöße ab Phase 1.
+  - Admin-Bereich (F2), nur in der Entwicklungsversion: Flugmodus, „Zurück zum Start“, Regler für Nebel und Wind.
+- **0.3** Klang-Engine (Web Audio) mit Wind, der zu den Böen passt; Lautstärke-Einstellungen; Einzeldatei-Build.
 
 *Ergebnis:* `npm run dev` zeigt ein dunkles Waldstück, in dem du dich umsehen kannst.
 

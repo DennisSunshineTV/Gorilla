@@ -1,0 +1,88 @@
+// Admin-Bereich (F2): Werkzeuge zum Ansehen und Einstellen der Welt. Es gibt ihn nur in der
+// Entwicklungsversion (npm run dev) – die veröffentlichte Fassung enthält diese Datei nicht.
+import { FlyCamera } from '../game/flycam.js';
+
+// Zahl mit deutschem Dezimalkomma
+const num = (value, digits = 0) => value.toFixed(digits).replace('.', ',');
+
+export class AdminPanel {
+  constructor(root, game) {
+    this.game = game;
+    this.visible = false;
+    this.el = document.createElement('div');
+    this.el.className = 'admin';
+    this.el.innerHTML = `
+      <header>
+        <h2>Admin <small>nur Entwicklungsversion</small></h2>
+        <button type="button" class="close" data-id="close" title="Schließen (F2)" aria-label="Schließen">×</button>
+      </header>
+      <label class="check"><input type="checkbox" data-id="fly"> Flugmodus</label>
+      <p class="note"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fliegen · <kbd>Shift</kbd> schneller<br>
+        <kbd>Leertaste</kbd> hoch · <kbd>C</kbd> runter</p>
+      <button type="button" data-id="reset">Zurück zum Start</button>
+      <label>
+        <span class="row">Nebel <span data-id="fogValue"></span></span>
+        <input type="range" data-id="fog" min="0.002" max="0.06" step="0.001">
+      </label>
+      <label>
+        <span class="row">Wind <span data-id="windValue"></span></span>
+        <input type="range" data-id="wind" min="0" max="1" step="0.01">
+      </label>
+      <p class="note">Klicke ins Bild, um dich wieder umzusehen.</p>`;
+    root.append(this.el);
+
+    const $ = (id) => this.el.querySelector(`[data-id="${id}"]`);
+    this.fly = $('fly');
+    this.fog = $('fog');
+    this.fogValue = $('fogValue');
+    this.wind = $('wind');
+    this.windValue = $('windValue');
+
+    $('close').addEventListener('click', () => this.setVisible(false));
+    this.fly.addEventListener('change', () => {
+      game.flyCam = this.fly.checked ? new FlyCamera() : null;
+      this.fly.blur(); // sonst schaltet die Leertaste (Hochfliegen) das Häkchen gleich wieder aus
+      game.overlay.toast(this.fly.checked ? 'Flugmodus an' : 'Flugmodus aus');
+    });
+    $('reset').addEventListener('click', (e) => {
+      game.resetToStart();
+      e.currentTarget.blur();
+      game.overlay.toast('Zurück am Startpunkt');
+    });
+    this.fog.addEventListener('input', () => {
+      game.setFogDensity(Number(this.fog.value));
+      this.showValues();
+    });
+    this.wind.addEventListener('input', () => {
+      game.wind.base = Number(this.wind.value);
+      this.showValues();
+    });
+  }
+
+  /** F2: öffnet den Bereich. Ist er schon offen, die Maus aber im Spiel, wird nur die Maus frei – sonst schließt er. */
+  toggle() {
+    if (this.visible && this.game.input.locked) this.game.input.exitLock();
+    else this.setVisible(!this.visible);
+  }
+
+  setVisible(visible) {
+    this.visible = visible;
+    this.el.classList.toggle('on', visible);
+    if (visible) {
+      this.game.input.exitLock(); // Maus freigeben, damit man die Regler bedienen kann
+      this.fly.checked = Boolean(this.game.flyCam);
+      this.fog.value = String(this.game.scene.fog.density);
+      this.wind.value = String(this.game.wind.base);
+      this.showValues();
+    } else if (this.el.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }
+
+  showValues() {
+    // Bis zu dieser Entfernung erkennt man noch etwas; dahinter verschwindet alles im Nebel.
+    const sight = 2 / this.game.scene.fog.density;
+    this.fogValue.textContent = `Sicht ca. ${Math.round(sight / 5) * 5} m`;
+    this.windValue.textContent = `${num(this.game.wind.base * 100)} %`;
+  }
+}

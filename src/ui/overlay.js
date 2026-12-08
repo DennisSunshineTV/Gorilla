@@ -1,13 +1,17 @@
-// Einblendungen von Schritt 0.1: Bedienhinweis, kurze Meldungen und die Debug-Anzeige (F3).
+// Einblendungen: Bedienhinweis, kurze Meldungen und die Debug-Anzeige (F3).
 
-const HINTS = {
-  click:
-    '<b>Klicke ins Bild</b>, um dich mit der Maus umzusehen.<br>' +
-    '<span class="sub"><kbd>Esc</kbd> Maus freigeben · <kbd>F3</kbd> Debug-Anzeige · <kbd>F4</kbd> Grafikstufe</span>',
-  drag:
-    'Halte die <b>linke Maustaste</b> gedrückt und bewege die Maus, um dich umzusehen.<br>' +
-    '<span class="sub"><kbd>F3</kbd> Debug-Anzeige · <kbd>F4</kbd> Grafikstufe</span>',
-};
+/** Bedienhinweise; F2 erscheint nur, wenn es den Admin-Bereich gibt (Entwicklungsversion). */
+function createHints(admin) {
+  const keys = `${admin ? '<kbd>F2</kbd> Admin · ' : ''}<kbd>F3</kbd> Debug-Anzeige · <kbd>F4</kbd> Grafikstufe`;
+  return {
+    click:
+      '<b>Klicke ins Bild</b>, um dich mit der Maus umzusehen.<br>' +
+      `<span class="sub"><kbd>Esc</kbd> Maus freigeben · ${keys}</span>`,
+    drag:
+      'Halte die <b>linke Maustaste</b> gedrückt und bewege die Maus, um dich umzusehen.<br>' +
+      `<span class="sub">${keys}</span>`,
+  };
+}
 
 const COMPASS = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
 
@@ -21,7 +25,8 @@ function box(className) {
 }
 
 export class Overlay {
-  constructor(root) {
+  constructor(root, { admin = false } = {}) {
+    this.hints = createHints(admin);
     this.hint = box('hint');
     this.toastBox = box('toast');
     this.debug = box('debug');
@@ -79,19 +84,23 @@ export class Overlay {
     if (mode === this.hintMode) return;
     this.hintMode = mode;
     this.hint.classList.toggle('hidden', mode === '');
-    if (mode) this.hint.innerHTML = HINTS[mode];
+    if (mode) this.hint.innerHTML = this.hints[mode];
   }
 
   debugText(s) {
     const p = s.position;
+    const f = s.forest;
     const heading = Math.round(s.heading) % 360;
     return [
-      'GORILLA · Schritt 0.1',
+      'GORILLA · Schritt 0.2',
       `FPS       ${num(this.fps)} (${num(this.frameMs, 1)} ms)`,
       `Grafik    ${s.quality} · ${num(s.pixelRatio, 2)}× · ${s.renderWidth}×${s.renderHeight}`,
       `Zeichnen  ${s.calls} Aufrufe · ${num(s.triangles / 1000, 1)} Tsd. Dreiecke`,
+      `Wald      ${f.near} Bäume nah · ${f.far} fern · ${f.ground} Pflanzen`,
+      `Wind      ${num(s.wind * 100)} %`,
       `Position  ${num(p.x, 1)} / ${num(p.y, 1)} / ${num(p.z, 1)}`,
       `Blick     ${heading}° ${COMPASS[Math.round(heading / 45) % 8]} · Neigung ${num(s.pitch)}°`,
+      `Modus     ${s.flying ? 'Flugmodus' : 'Stehen'}`,
       `Maus      ${s.locked ? 'eingefangen' : s.dragMode ? 'Ersatzmodus (Ziehen)' : 'frei'}`,
     ].join('\n');
   }

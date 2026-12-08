@@ -4,7 +4,7 @@ Ein 3D-Survival-Horror-Spiel im Browser: Du bist allein in einem dunklen Wald �
 
 Gebaut wie Abyssal: reines JavaScript mit [Three.js](https://threejs.org/) und [Vite](https://vite.dev/), ohne Spiel-Engine. Modelle, Texturen, Geräusche und Musik entstehen aus Code – es gibt keine Bild-, Modell- oder Audiodateien.
 
-> **Stand:** Schritt 0.1 (Fundament) – eine Nachtszene zum Umsehen. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
+> **Stand:** Schritt 0.2 (Testwald) – ein nächtlicher Wald zum Umsehen, in der Entwicklungsversion mit Admin-Bereich und Flugmodus. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
 
 ## Starten
 
@@ -17,18 +17,32 @@ npm run build      # fertige Version in den Ordner dist/ bauen
 npm run preview    # gebaute Version unter http://localhost:4173 ansehen
 ```
 
-## Steuerung (Schritt 0.1)
+## Steuerung (Schritt 0.2)
 
 | Eingabe | Funktion |
 |---|---|
 | Klick ins Bild | Maus einfangen, dann mit der Maus umsehen |
 | Esc | Maus wieder freigeben |
-| F3 | Debug-Anzeige: Bildrate, Grafikstufe, Position, Blickrichtung |
+| F2 | Admin-Bereich öffnen und schließen – nur in der Entwicklungsversion (`npm run dev`) |
+| F3 | Debug-Anzeige: Bildrate, Grafikstufe, Bäume und Pflanzen, Wind, Position, Blickrichtung |
 | F4 | Grafikstufe wechseln: Niedrig → Mittel → Hoch → Ultra (wird gespeichert) |
 
 Lässt der Browser das Einfangen der Maus nicht zu, siehst du dich ersatzweise mit gedrückter linker Maustaste um.
 
 Zum Testen lässt sich eine Grafikstufe auch über die Adresse wählen, ohne sie zu speichern, z. B. `http://localhost:5173/?quality=hoch`.
+
+## Admin-Bereich (F2, nur Entwicklungsversion)
+
+Werkzeuge zum Ansehen und Einstellen der Welt. Die veröffentlichte Fassung (`npm run build`) enthält ihn nicht.
+
+| Werkzeug | Funktion |
+|---|---|
+| Flugmodus | Frei fliegen: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> in Blickrichtung, <kbd>Shift</kbd> schneller, <kbd>Leertaste</kbd> hoch, <kbd>C</kbd> runter. Ohne Flugmodus sinkt die Kamera sanft auf Augenhöhe zurück. |
+| Zurück zum Start | Kamera auf den Startpunkt in der Lichtung, Blick zum Mond |
+| Nebel | Nebeldichte; daneben steht, wie weit man ungefähr sieht. Der Wald zeichnet nur, was nicht im Nebel verschwindet. |
+| Wind | Grundstärke des Windes; die Böen kommen von selbst dazu |
+
+Öffnen gibt die Maus frei. Klicke danach ins Bild, um dich wieder umzusehen (der Bereich bleibt offen). Drückst du dann <kbd>F2</kbd>, wird zuerst nur die Maus frei; ein weiteres <kbd>F2</kbd> schließt den Bereich.
 
 ## Aufbau
 
@@ -41,10 +55,12 @@ src/
   main.js              Start und Fehleranzeige
   style.css            Gestaltung der Einblendungen
   core/                Renderer mit Bildeffekten und Grafikstufen, Eingabe, Einstellungen,
-                       Browser-Speicher, Mathe und Rauschen
-  world/               Gelände, Nachthimmel
-  game/                Spielablauf
-  ui/                  Einblendungen (Bedienhinweis, Meldungen, Debug-Anzeige)
+                       Browser-Speicher, Mathe und Rauschen, Texturen aus Code
+  world/               Gelände, Nachthimmel, Wind, Baummodelle, Wald (Verteilung von
+                       Bäumen, Felsen, Farnen und Gras, Nah- und Fernform)
+  game/                Spielablauf, Flugmodus (nur Entwicklung)
+  ui/                  Einblendungen (Bedienhinweis, Meldungen, Debug-Anzeige),
+                       Admin-Bereich (nur Entwicklung)
 ```
 
 ## Veröffentlichen

@@ -1,5 +1,5 @@
-// Spielablauf von Schritt 0.1: eine Nachtszene mit Gelände, Himmel und Mond,
-// in der man sich mit der Maus umsehen kann.
+// Spielablauf: ein Nachtwald mit Gelände, Himmel, Mond, Bäumen und Wind, in dem man sich umsieht.
+// In der Entwicklungsversion kommt der Admin-Bereich (F2) mit Flugmodus dazu.
 import * as THREE from 'three';
 import { GameRenderer, QUALITY, QUALITY_ORDER } from '../core/renderer.js';
 import { Input } from '../core/input.js';
@@ -7,13 +7,18 @@ import { Settings } from '../core/settings.js';
 import { clamp, damp } from '../core/math.js';
 import { Sky } from '../world/sky.js';
 import { Terrain } from '../world/terrain.js';
+import { Wind } from '../world/wind.js';
+import { Forest } from '../world/forest.js';
 import { Overlay } from '../ui/overlay.js';
 
+const WORLD_SEED = 1337; // gleicher Startwert = gleiche Welt
 const EYE_HEIGHT = 1.7; // Augenhöhe in Metern
 const LOOK_SPEED = 0.0022; // Drehung (Bogenmaß) pro Pixel Mausbewegung bei Empfindlichkeit 1
 const MAX_PITCH = THREE.MathUtils.degToRad(85);
 const SHADOW_RANGE = 60; // Halbe Kantenlänge des Bereichs mit Mondschatten (Meter)
 const FADE_IN_SPEED = 1.4;
+const SETTLE_SPEED = 6; // wie schnell die Kamera nach dem Fliegen auf Augenhöhe zurücksinkt
+const START_VIEW = { yaw: 0.45, pitch: 0.1 }; // Blick über die Wiese, den Mond links oben (Bogenmaß, Yaw 0 = Norden)
 
 // Stimmung der Nacht
 const NIGHT = {
@@ -24,11 +29,15 @@ const NIGHT = {
   moonIntensity: 2.6,
   ambientSky: '#2e4060', // Grundhelligkeit von oben …
   ambientGround: '#141710', // … und vom Boden
-  ambientIntensity: 1.3,
+  ambientIntensity: 2.4, // hellt auch die Schatten der Bäume so weit auf, dass man den Boden erkennt
 };
 
-// Richtung zum Mond: tief im Nordwesten (Norden = −Z, Osten = +X)
-const MOON_DIRECTION = new THREE.Vector3(-0.52, 0.36, -0.78).normalize();
+// Richtung zum Mond: im Nordwesten, gut 30° über dem Horizont (Norden = −Z, Osten = +X).
+// Stünde er tiefer, lägen die Schatten der Bäume über der ganzen Lichtung.
+const MOON_DIRECTION = new THREE.Vector3(-0.47, 0.53, -0.706).normalize();
+
+// Zum Mond hin öffnet sich die Lichtung zu einer Wiese – so sieht man ihn über den Bäumen.
+const MEADOW_DIRECTION = new THREE.Vector3(MOON_DIRECTION.x, 0, MOON_DIRECTION.z).normalize();
 
 // Wartet bis zum nächsten Bild, damit der Ladebalken zwischendurch gezeichnet wird.
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -40,9 +49,11 @@ export class Game {
     this.onProgress = onProgress;
     this.time = 0;
     this.lastFrame = 0;
-    this.yaw = 0.25; // Blickrichtung links/rechts (Bogenmaß), 0 = Norden
-    this.pitch = 0.05; // Blick hoch/runter
+    this.yaw = START_VIEW.yaw; // Blickrichtung links/rechts
+    this.pitch = START_VIEW.pitch; // Blick hoch/runter
     this.fade = 1;
+    this.admin = null; // Admin-Bereich, nur in der Entwicklungsversion
+    this.flyCam = null; // gesetzt, solange der Flugmodus an ist
     this.loop = this.loop.bind(this);
   }
 
@@ -66,23 +77,34 @@ export class Game {
     this.gfx = new GameRenderer(this.canvas, this.scene, this.camera);
 
     await step(0.3, 'Gelände entsteht …');
-    this.terrain = new Terrain({ seed: 1337, maxAnisotropy: this.gfx.maxAnisotropy });
+    this.terrain = new Terrain({ seed: WORLD_SEED, maxAnisotropy: this.gfx.maxAnisotropy });
     this.scene.add(this.terrain.mesh);
+    this.flyLimits = { groundAt: (x, z) => this.terrain.heightAt(x, z), limit: this.terrain.size / 2 - 2 };
 
-    await step(0.6, 'Mond und Sterne gehen auf …');
+    await step(0.45, 'Der Wald wächst …');
+    this.wind = new Wind();
+    this.forest = new Forest({ terrain: this.terrain, wind: this.wind, seed: WORLD_SEED, opening: MEADOW_DIRECTION });
+    this.scene.add(this.forest.group);
+
+    await step(0.65, 'Mond und Sterne gehen auf …');
     this.sky = new Sky({ moonDirection: MOON_DIRECTION, zenith: new THREE.Color(NIGHT.zenith), horizon });
     this.scene.add(this.sky.group);
     this.addLights();
-    this.camera.position.set(0, this.terrain.heightAt(0, 0) + EYE_HEIGHT, 0);
-    this.updateView();
+    this.placeAtStart();
 
     await step(0.75, 'Bildeffekte werden eingerichtet …');
-    this.gfx.setQuality(this.startQuality());
+    this.applyQuality(this.startQuality());
     this.input = new Input(this.canvas);
-    this.overlay = new Overlay(this.ui);
+    if (import.meta.env.DEV) {
+      // Nur beim Entwickeln geladen – in der veröffentlichten Fassung fehlt der Admin-Bereich ganz.
+      const { AdminPanel } = await import('../ui/admin.js');
+      this.admin = new AdminPanel(this.ui, this);
+    }
+    this.overlay = new Overlay(this.ui, { admin: Boolean(this.admin) });
     this.overlay.setDebugVisible(this.settings.get('showDebug'));
     this.settings.onChange((key, value) => this.onSettingChanged(key, value));
     window.addEventListener('resize', () => this.gfx.resize());
+    this.forest.update(this.camera.position, this.scene.fog.density);
 
     await step(0.88, 'Shader werden übersetzt …');
     await this.gfx.renderer.compileAsync(this.scene, this.camera);
@@ -108,6 +130,7 @@ export class Game {
 
   update(dt) {
     const { input, settings } = this;
+    if (input.pressed('F2') && this.admin) this.admin.toggle();
     if (input.pressed('F3')) settings.set('showDebug', !settings.get('showDebug'));
     if (input.pressed('F4')) this.cycleQuality();
 
@@ -115,10 +138,24 @@ export class Game {
     const invert = settings.get('invertY') ? -1 : 1;
     this.yaw -= input.mouseX * speed;
     this.pitch = clamp(this.pitch - input.mouseY * speed * invert, -MAX_PITCH, MAX_PITCH);
+
+    this.wind.update(dt);
+    this.move(dt);
     this.updateView();
+    this.forest.update(this.camera.position, this.scene.fog.density);
 
     this.fade = this.fade < 0.002 ? 0 : damp(this.fade, 0, FADE_IN_SPEED, dt);
     this.gfx.setFade(this.fade);
+  }
+
+  move(dt) {
+    const p = this.camera.position;
+    if (this.flyCam) {
+      this.flyCam.update(dt, this.input, p, this.yaw, this.pitch, this.flyLimits);
+    } else {
+      // Stehen: Augenhöhe über dem Boden halten; nach dem Fliegen sanft hinabsinken.
+      p.y = damp(p.y, this.terrain.heightAt(p.x, p.z) + EYE_HEIGHT, SETTLE_SPEED, dt);
+    }
   }
 
   updateView() {
@@ -128,6 +165,25 @@ export class Game {
     const p = this.camera.position;
     this.moonLight.target.position.copy(p);
     this.moonLight.position.copy(p).addScaledVector(MOON_DIRECTION, 120);
+  }
+
+  /** Kamera auf den Startpunkt in der Lichtung, Blick wie beim Spielbeginn. */
+  placeAtStart() {
+    this.camera.position.set(0, this.terrain.heightAt(0, 0) + EYE_HEIGHT, 0);
+    this.yaw = START_VIEW.yaw;
+    this.pitch = START_VIEW.pitch;
+    this.updateView();
+  }
+
+  /** Für den Admin-Bereich: zurück zum Startpunkt, der Flugmodus bleibt, wie er ist. */
+  resetToStart() {
+    this.flyCam?.stop();
+    this.placeAtStart();
+  }
+
+  /** Für den Admin-Bereich: Nebeldichte (größer = dichter). Der Wald passt seine Sichtweite selbst an. */
+  setFogDensity(density) {
+    this.scene.fog.density = clamp(density, 0.001, 0.2);
   }
 
   addLights() {
@@ -150,17 +206,22 @@ export class Game {
     this.moonLight = moon;
   }
 
+  applyQuality(name) {
+    this.gfx.setQuality(name);
+    this.forest.setQuality(this.gfx.qualityName); // der Renderer ersetzt unbekannte Namen durch „mittel“
+  }
+
   cycleQuality() {
     const index = QUALITY_ORDER.indexOf(this.gfx.qualityName);
     const next = QUALITY_ORDER[(index + 1) % QUALITY_ORDER.length];
-    this.gfx.setQuality(next);
+    this.applyQuality(next);
     this.settings.set('quality', next);
     this.overlay.toast(`Grafikstufe: ${QUALITY[next].label}`);
   }
 
   onSettingChanged(key, value) {
     if (key === 'quality') {
-      this.gfx.setQuality(value);
+      this.applyQuality(value);
     } else if (key === 'showDebug') {
       this.overlay.setDebugVisible(value);
     } else if (key === 'fov') {
@@ -187,6 +248,9 @@ export class Game {
       pixelRatio: this.gfx.pixelRatio,
       renderWidth: Math.floor(this.gfx.width * this.gfx.pixelRatio),
       renderHeight: Math.floor(this.gfx.height * this.gfx.pixelRatio),
+      forest: this.forest.stats,
+      wind: this.wind.strength,
+      flying: Boolean(this.flyCam),
       position: this.camera.position,
       heading: (((-THREE.MathUtils.radToDeg(this.yaw)) % 360) + 360) % 360, // im Uhrzeigersinn ab Norden
       pitch: THREE.MathUtils.radToDeg(this.pitch),

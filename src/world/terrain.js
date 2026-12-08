@@ -1,6 +1,7 @@
 // Gelände: Höhenfeld aus Rauschen, eingefärbt nach Moos, Gras, Laub, Erde und Fels.
 import * as THREE from 'three';
 import { clamp, fbm2, lerp, noise2, smoothstep } from '../core/math.js';
+import { canvasTexture, pixelCanvas } from '../core/textures.js';
 
 const PALETTE = {
   moss: new THREE.Color('#3d5530'),
@@ -25,6 +26,14 @@ export class Terrain {
     // Rund um den Startpunkt eingeebnet: eine kleine Lichtung.
     const blend = smoothstep(3, 24, Math.hypot(x, z));
     return lerp(this.spawnHeight, this.rawHeight(x, z), blend);
+  }
+
+  /** Steigung an der Stelle (x, z): 0 = flach, 1 = 45°, 2 ≈ 63°. */
+  slopeAt(x, z) {
+    const e = 0.75;
+    const dx = this.heightAt(x + e, z) - this.heightAt(x - e, z);
+    const dz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
+    return Math.hypot(dx, dz) / (2 * e);
   }
 
   rawHeight(x, z) {
@@ -103,12 +112,12 @@ function createGroundDetail(seed) {
   }
   const at = (x, y) => heights[((y + size) % size) * size + ((x + size) % size)];
 
-  const shade = createImageCanvas(size, (x, y) => {
+  const shade = pixelCanvas(size, (x, y) => {
     const value = clamp(0.78 + at(x, y) * 0.35, 0, 1) * 255;
     return [value, value, value];
   });
   const bump = 2.5; // Stärke der Unebenheiten
-  const normals = createImageCanvas(size, (x, y) => {
+  const normals = pixelCanvas(size, (x, y) => {
     // Steigung aus den Nachbarpunkten; Bildzeilen laufen nach unten, die Textur-V-Achse nach oben.
     const dx = (at(x + 1, y) - at(x - 1, y)) * bump;
     const dy = (at(x, y - 1) - at(x, y + 1)) * bump;
@@ -116,33 +125,5 @@ function createGroundDetail(seed) {
     return [(-dx / len) * 127.5 + 127.5, (-dy / len) * 127.5 + 127.5, (1 / len) * 127.5 + 127.5];
   });
 
-  return { map: toTexture(shade), normalMap: toTexture(normals) };
-}
-
-function createImageCanvas(size, pixel) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const image = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const [r, g, b] = pixel(x, y);
-      const i = (y * size + x) * 4;
-      image.data[i] = r;
-      image.data[i + 1] = g;
-      image.data[i + 2] = b;
-      image.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvas;
-}
-
-function toTexture(canvas) {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.NoColorSpace; // Messwerte, keine Farben
-  return texture;
+  return { map: canvasTexture(shade, { repeat: true }), normalMap: canvasTexture(normals, { repeat: true }) };
 }
