@@ -31,6 +31,18 @@ function soundText(audio) {
   return `läuft · Pegel ${Number.isFinite(db) ? `${num(db)} dB` : 'still'}`;
 }
 
+/** Gesundheit, Ausdauer und Puls, dazu Besonderheiten wie Erschöpfung. */
+function vitalsText(v) {
+  if (v.dead) return `tot · ${v.cause}`;
+  const extra = [v.exhausted && 'erschöpft', v.invulnerable && 'unverwundbar', v.infiniteStamina && 'Ausdauer unbegrenzt'];
+  return [
+    `Gesundheit ${Math.ceil(v.health)}`,
+    `Ausdauer ${Math.ceil(v.stamina)}`,
+    `Puls ${Math.round(v.heartRate)}`,
+    ...extra.filter(Boolean),
+  ].join(' · ');
+}
+
 function box(className) {
   const el = document.createElement('div');
   el.className = className;
@@ -67,7 +79,8 @@ export class Overlay {
   }
 
   update(dt, state) {
-    this.showHint(state.locked || state.dragging ? '' : state.dragMode ? 'drag' : 'click');
+    // Nach dem Tod sagt der Todesbildschirm selbst, was zu tun ist.
+    this.showHint(state.locked || state.dragging || state.vitals.dead ? '' : state.dragMode ? 'drag' : 'click');
 
     if (this.toastTime > 0) {
       this.toastTime -= dt;
@@ -105,7 +118,7 @@ export class Overlay {
     const f = s.forest;
     const heading = Math.round(s.heading) % 360;
     return [
-      'GORILLA · Schritt 1.1',
+      'GORILLA · Schritt 1.2',
       `FPS       ${num(this.fps)} (${num(this.frameMs, 1)} ms)`,
       `Grafik    ${s.quality} · ${num(s.pixelRatio, 2)}× · ${s.renderWidth}×${s.renderHeight}`,
       `Zeichnen  ${s.calls} Aufrufe · ${num(s.triangles / 1000, 1)} Tsd. Dreiecke`,
@@ -115,6 +128,7 @@ export class Overlay {
       `Position  ${num(p.x, 1)} / ${num(p.y, 1)} / ${num(p.z, 1)}`,
       `Blick     ${heading}° ${COMPASS[Math.round(heading / 45) % 8]} · Neigung ${num(s.pitch)}°`,
       `Spieler   ${s.flying ? 'Flugmodus' : `${s.player.modeText} · ${num(s.player.speed, 1)} m/s`}`,
+      `Zustand   ${vitalsText(s.vitals)}`,
       `Maus      ${s.locked ? 'eingefangen' : s.dragMode ? 'Ersatzmodus (Ziehen)' : 'frei'}`,
     ].join('\n');
   }

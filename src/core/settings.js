@@ -18,6 +18,7 @@ const SCHEMA = {
   showDebug: { value: false, check: isBool },
   volumeMaster: { value: 0.8, check: inRange(0, 1) }, // Gesamtlautstärke
   volumeAmbience: { value: 1, check: inRange(0, 1) }, // Umgebung: Wind, später Regen und Tiere
+  volumeEffects: { value: 1, check: inRange(0, 1) }, // Effekte: Atem, Herzschlag, Treffer, später Schritte
   muted: { value: false, check: isBool }, // Ton aus (Taste M)
 };
 

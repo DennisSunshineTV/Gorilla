@@ -89,12 +89,74 @@ kbd {
 }
 .debug.on { display: block; }
 
+/* HUD: Gesundheit und Ausdauer unten links; volle Balken blenden sich aus */
+.hud {
+  position: absolute;
+  left: 24px;
+  bottom: 22px;
+  display: grid;
+  gap: 9px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+.hud .meter { display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 0.8s ease; }
+.hud .meter.on { opacity: 1; transition-duration: 0.25s; }
+.hud svg { width: 13px; height: 13px; fill: currentColor; }
+.hud .track {
+  position: relative;
+  width: 180px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.hud .fill, .hud .lag { position: absolute; inset: 0; transform-origin: left center; }
+.hud .health { color: #c23a30; }
+.hud .health .fill { background: #b3332a; }
+.hud .health .lag { background: rgba(240, 205, 190, 0.6); }
+.hud .health.low svg { animation: hud-blink 0.9s ease-in-out infinite; }
+.hud .stamina { color: #cfc8b6; }
+.hud .stamina .fill { background: rgba(216, 210, 194, 0.8); }
+.hud .stamina.exhausted { color: #d0712f; }
+.hud .stamina.exhausted .fill { background: #c4692a; animation: hud-blink 0.7s ease-in-out infinite; }
+@keyframes hud-blink { 50% { opacity: 0.35; } }
+
+/* Bildschirm nach dem Tod */
+.death {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-bottom: 6vh;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+}
+.death.on { opacity: 1; visibility: visible; transition: opacity 1.6s ease 0.7s, visibility 0s; }
+.death h1 {
+  margin: 0;
+  padding-left: 0.45em; /* gleicht den Buchstabenabstand nach dem letzten Zeichen aus */
+  color: #c8392f;
+  font: 300 44px/1.1 var(--font);
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  text-shadow: 0 0 28px rgba(150, 20, 10, 0.65);
+}
+.death .cause { margin: 0; font-size: 14px; letter-spacing: 0.06em; opacity: 0.65; }
+.death .again { margin: 22px 0 0; font-size: 14px; opacity: 0; transition: opacity 0.3s ease; }
+.death.on .again { opacity: 0.85; transition: opacity 0.8s ease 2.2s; }
+
 /* Admin-Bereich (F2), nur in der Entwicklungsversion. Anders als der Rest der Ebene nimmt er Klicks an. */
 .admin {
   position: absolute;
   right: 10px;
   top: 10px;
   width: 272px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
   display: none;
   padding: 10px 14px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -122,6 +184,9 @@ kbd {
 .admin h3 kbd { font-size: 10px; }
 .admin label { display: block; margin-top: 12px; cursor: pointer; }
 .admin label.check { display: flex; align-items: center; gap: 8px; color: #fff; }
+.admin label.check + label.check { margin-top: 8px; }
+.admin .buttons { display: flex; gap: 8px; }
+.admin .buttons button { flex: 1; }
 .admin .row { display: flex; justify-content: space-between; }
 .admin .row span { opacity: 0.7; font-family: var(--mono); font-size: 12px; }
 .admin input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--accent); cursor: pointer; }

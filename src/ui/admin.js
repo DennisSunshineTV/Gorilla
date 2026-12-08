@@ -28,6 +28,13 @@ export class AdminPanel {
         <span class="row">Wind <span data-id="windValue"></span></span>
         <input type="range" data-id="wind" min="0" max="1" step="0.01">
       </label>
+      <h3>Spieler</h3>
+      <label class="check"><input type="checkbox" data-id="godmode"> Unverwundbar</label>
+      <label class="check"><input type="checkbox" data-id="endless"> Ausdauer unbegrenzt</label>
+      <div class="buttons">
+        <button type="button" data-id="damage">Schaden −25</button>
+        <button type="button" data-id="heal">Heilen</button>
+      </div>
       <h3>Lautstärke <small>wird gespeichert</small></h3>
       <label>
         <span class="row">Gesamt <span data-id="masterValue"></span></span>
@@ -36,6 +43,10 @@ export class AdminPanel {
       <label>
         <span class="row">Umgebung (Wind) <span data-id="ambienceValue"></span></span>
         <input type="range" data-id="ambience" min="0" max="1" step="0.01">
+      </label>
+      <label>
+        <span class="row">Effekte (Atem, Herz) <span data-id="effectsValue"></span></span>
+        <input type="range" data-id="effects" min="0" max="1" step="0.01">
       </label>
       <p class="note"><kbd>M</kbd> schaltet den Ton aus und an. Klicke ins Bild, um dich wieder umzusehen.</p>`;
     root.append(this.el);
@@ -46,9 +57,12 @@ export class AdminPanel {
     this.fogValue = $('fogValue');
     this.wind = $('wind');
     this.windValue = $('windValue');
+    this.godmode = $('godmode');
+    this.endless = $('endless');
     this.volumes = [
       { input: $('master'), value: $('masterValue'), key: 'volumeMaster' },
       { input: $('ambience'), value: $('ambienceValue'), key: 'volumeAmbience' },
+      { input: $('effects'), value: $('effectsValue'), key: 'volumeEffects' },
     ];
 
     $('close').addEventListener('click', () => this.setVisible(false));
@@ -70,6 +84,28 @@ export class AdminPanel {
       game.wind.base = Number(this.wind.value);
       this.showValues();
     });
+    // Häkchen und Knöpfe geben den Fokus gleich wieder ab – sonst löst die Leertaste (Springen) sie erneut aus.
+    this.godmode.addEventListener('change', () => {
+      game.vitals.invulnerable = this.godmode.checked;
+      this.godmode.blur();
+      game.overlay.toast(this.godmode.checked ? 'Unverwundbar' : 'Wieder verwundbar');
+    });
+    this.endless.addEventListener('change', () => {
+      game.vitals.infiniteStamina = this.endless.checked;
+      this.endless.blur();
+      game.overlay.toast(this.endless.checked ? 'Ausdauer unbegrenzt' : 'Ausdauer normal');
+    });
+    $('damage').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      const { vitals } = game;
+      if (vitals.dead) game.overlay.toast('Schon tot – Klick oder Leertaste beginnt neu');
+      else if (vitals.invulnerable) game.overlay.toast('Unverwundbar – kein Schaden');
+      else vitals.damage(25, 'Durch den Admin-Bereich');
+    });
+    $('heal').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      game.overlay.toast(game.vitals.heal() ? 'Gesundheit und Ausdauer voll' : 'Schon tot – Klick oder Leertaste beginnt neu');
+    });
     for (const volume of this.volumes) {
       volume.input.addEventListener('input', () => {
         game.settings.set(volume.key, Number(volume.input.value)); // die Einstellung regelt den Ton nach
@@ -89,14 +125,22 @@ export class AdminPanel {
     this.el.classList.toggle('on', visible);
     if (visible) {
       this.game.input.exitLock(); // Maus freigeben, damit man die Regler bedienen kann
-      this.fly.checked = Boolean(this.game.flyCam);
-      this.fog.value = String(this.game.scene.fog.density);
-      this.wind.value = String(this.game.wind.base);
-      for (const volume of this.volumes) volume.input.value = String(this.game.settings.get(volume.key));
-      this.showValues();
+      this.refresh();
     } else if (this.el.contains(document.activeElement)) {
       document.activeElement.blur();
     }
+  }
+
+  /** Häkchen und Regler auf den aktuellen Stand bringen, z. B. wenn das Spiel den Flugmodus beendet hat. */
+  refresh() {
+    const { game } = this;
+    this.fly.checked = Boolean(game.flyCam);
+    this.godmode.checked = game.vitals.invulnerable;
+    this.endless.checked = game.vitals.infiniteStamina;
+    this.fog.value = String(game.scene.fog.density);
+    this.wind.value = String(game.wind.base);
+    for (const volume of this.volumes) volume.input.value = String(game.settings.get(volume.key));
+    this.showValues();
   }
 
   showValues() {

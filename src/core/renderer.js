@@ -46,6 +46,11 @@ const GradeShader = {
     uVignette: { value: 0.42 }, // Abdunklung der Bildränder
     uGrain: { value: 0.035 }, // Stärke des Filmkorns
     uFade: { value: 1 }, // 1 = schwarz, 0 = volles Bild
+    // Zustand des Spielers (alle 0 … 1):
+    uHurt: { value: 0 }, // frischer Treffer: roter Rand
+    uLow: { value: 0 }, // wenig Gesundheit: blasses Bild, roter Rand
+    uPulse: { value: 0 }, // gerade schlägt das Herz: der Rand pocht mit
+    uTired: { value: 0 }, // außer Atem: dunklere Ränder
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -62,6 +67,10 @@ const GradeShader = {
     uniform float uVignette;
     uniform float uGrain;
     uniform float uFade;
+    uniform float uHurt;
+    uniform float uLow;
+    uniform float uPulse;
+    uniform float uTired;
     varying vec2 vUv;
 
     float hash12(vec2 p) {
@@ -73,11 +82,18 @@ const GradeShader = {
     void main() {
       vec3 color = texture2D(tDiffuse, vUv).rgb;
       float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-      color = mix(vec3(luma), color, uSaturation);
+      // Bei wenig Gesundheit weicht die Farbe aus dem Bild.
+      color = mix(vec3(luma), color, uSaturation * (1.0 - 0.8 * uLow));
 
       vec2 p = vUv - 0.5;
       p.x *= uResolution.x / uResolution.y;
-      color *= 1.0 - uVignette * smoothstep(0.35, 1.05, length(p));
+      float r = length(p);
+      float vignette = uVignette + 0.28 * uTired + 0.15 * uLow * uPulse;
+      color *= 1.0 - min(vignette, 0.95) * smoothstep(0.35, 1.05, r);
+
+      // Treffer und wenig Gesundheit färben den Rand dunkelrot – bei wenig Gesundheit im Takt des Herzens.
+      float red = clamp(uHurt + uLow * (0.4 + 0.45 * uPulse), 0.0, 1.0) * smoothstep(0.18, 0.85, r);
+      color = mix(color, vec3(0.32, 0.015, 0.01), red * 0.8);
 
       // Filmkorn wechselt jedes Bild und ist in dunklen Bereichen stärker.
       float grain = hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 517.0) - 0.5;
@@ -172,6 +188,15 @@ export class GameRenderer {
   /** 1 = schwarz, 0 = volles Bild. */
   setFade(value) {
     this.gradePass.uniforms.uFade.value = value;
+  }
+
+  /** Zustand des Spielers im Bild, alle Werte 0 … 1: Treffer, wenig Gesundheit, Herzschlag, außer Atem. */
+  setCondition(hurt, low, pulse, tired) {
+    const u = this.gradePass.uniforms;
+    u.uHurt.value = hurt;
+    u.uLow.value = low;
+    u.uPulse.value = pulse;
+    u.uTired.value = tired;
   }
 
   render(time) {

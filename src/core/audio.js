@@ -1,15 +1,22 @@
 // Klang-Engine (Web Audio): Alle Geräusche entstehen im Code, es gibt keine Tondateien.
 // Browser erlauben Ton erst nach einer Eingabe – darum startet die Engine beim ersten Klick oder
-// Tastendruck. Signalweg: Quellen → Kanal (z. B. Umgebung) → Gesamtlautstärke → Begrenzer → Lautsprecher.
-// Der Begrenzer fängt Spitzen ab, damit nichts übersteuert. Im Hintergrund-Tab pausiert der Ton.
+// Tastendruck. Signalweg: Quellen → Kanal (z. B. Umgebung) → [Dämpfer] → Gesamtlautstärke → Begrenzer
+// → Lautsprecher. Der Dämpfer macht die Welt dumpf (nach Treffern, im Tod); Geräusche aus dem eigenen
+// Körper bleiben dabei klar. Der Begrenzer fängt Spitzen ab, damit nichts übersteuert. Im
+// Hintergrund-Tab pausiert der Ton.
+import { clamp } from './math.js';
 
 const NOISE_SECONDS = 6; // Länge der Rausch-Schleifen; deutlich kürzer wäre die Wiederholung hörbar
 const VOLUME_FADE = 0.05; // Zeitkonstante (s) für Lautstärkewechsel – ohne Knacken
 const START_FADE = 0.6; // beim allerersten Start schwillt der Ton sanft an
+const MUFFLE_OPEN = 20000; // Grenzfrequenz des Dämpfers bei klarem Ton (Hz) …
+const MUFFLE_CLOSED = 320; // … und ganz dumpf
 
-// Welche Einstellung die Lautstärke eines Kanals bestimmt
-const BUS_VOLUME = {
-  ambience: 'volumeAmbience', // Umgebung: Wind, später Regen, Vögel, Gewitter
+// Kanäle: welche Einstellung ihre Lautstärke bestimmt und ob der Dämpfer sie dumpf macht
+const BUSES = {
+  ambience: { volume: 'volumeAmbience', muffled: true }, // Umgebung: Wind, später Regen, Vögel, Gewitter
+  effects: { volume: 'volumeEffects', muffled: true }, // Welt: später Schritte, Waffen, Türen, der Gorilla
+  body: { volume: 'volumeEffects', muffled: false }, // eigener Körper: Atem, Herzschlag, Pfeifen im Ohr
 };
 
 export class AudioEngine {
@@ -20,6 +27,7 @@ export class AudioEngine {
     this.waiting = []; // Aufgaben, die auf den Start des Tons warten
     this.noiseBuffers = new Map();
     this.buses = new Map();
+    this.muffleAmount = 0;
     const unlock = () => this.unlock();
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);
@@ -71,6 +79,10 @@ export class AudioEngine {
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.connect(this.limiter);
+    this.muffle = ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass';
+    this.muffle.frequency.value = this.muffleFrequency(this.muffleAmount);
+    this.muffle.connect(this.master);
     // Pegelmesser für die Debug-Anzeige: hört hinter der Gesamtlautstärke mit
     this.meter = ctx.createAnalyser();
     this.meter.fftSize = 2048;
@@ -83,11 +95,11 @@ export class AudioEngine {
 
   /** Kanal mit eigener Lautstärke, z. B. 'ambience' (Umgebung). Wird beim ersten Abruf angelegt. */
   bus(name) {
-    if (!Object.hasOwn(BUS_VOLUME, name)) throw new Error(`Unbekannter Klangkanal: ${name}`);
+    if (!Object.hasOwn(BUSES, name)) throw new Error(`Unbekannter Klangkanal: ${name}`);
     if (!this.buses.has(name)) {
       const gain = this.ctx.createGain();
       gain.gain.value = this.busLevel(name);
-      gain.connect(this.master);
+      gain.connect(BUSES[name].muffled ? this.muffle : this.master);
       this.buses.set(name, gain);
     }
     return this.buses.get(name);
@@ -103,17 +115,42 @@ export class AudioEngine {
   }
 
   busLevel(name) {
-    return volumeToGain(this.settings.get(BUS_VOLUME[name]));
+    return volumeToGain(this.settings.get(BUSES[name].volume));
+  }
+
+  /** Macht die Welt dumpf (nicht den eigenen Körper): 0 = klar, 1 = wie benommen. Darf jedes Bild aufgerufen werden. */
+  setMuffle(amount) {
+    amount = clamp(amount, 0, 1);
+    if (Math.abs(amount - this.muffleAmount) < 0.02 && (amount > 0 || this.muffleAmount === 0)) return;
+    this.muffleAmount = amount;
+    if (this.ctx) this.muffle.frequency.setTargetAtTime(this.muffleFrequency(amount), this.ctx.currentTime, 0.06);
+  }
+
+  muffleFrequency(amount) {
+    const open = Math.min(MUFFLE_OPEN, this.ctx.sampleRate / 2);
+    return open * (MUFFLE_CLOSED / open) ** amount; // gleichmäßig über die Oktaven
+  }
+
+  noiseBuffer(kind) {
+    if (!this.noiseBuffers.has(kind)) this.noiseBuffers.set(kind, createNoiseBuffer(this.ctx, kind));
+    return this.noiseBuffers.get(kind);
   }
 
   /** Endlos laufende Rauschquelle: 'white' (hell, zischend), 'pink' (ausgewogen) oder 'brown' (dumpf). */
   noiseSource(kind) {
-    if (!this.noiseBuffers.has(kind)) this.noiseBuffers.set(kind, createNoiseBuffer(this.ctx, kind));
     const source = this.ctx.createBufferSource();
-    source.buffer = this.noiseBuffers.get(kind);
+    source.buffer = this.noiseBuffer(kind);
     source.loop = true;
     // Zufälliger Startpunkt: Mehrere Quellen derselben Art klingen so nicht gleich.
     source.start(0, Math.random() * NOISE_SECONDS);
+    return source;
+  }
+
+  /** Kurzer Rauschstoß, der zur Ton-Zeit `at` beginnt und nach `duration` Sekunden endet. */
+  noiseShot(kind, at, duration) {
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.noiseBuffer(kind);
+    source.start(at, Math.random() * (NOISE_SECONDS - duration), duration);
     return source;
   }
 

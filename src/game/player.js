@@ -51,6 +51,7 @@ export class Player {
     this.mode = 'idle';
     this.speed = 0;
     this.jumpBuffer = 0;
+    this.jumped = false; // in diesem Bild abgesprungen (kostet Ausdauer)
     this.stepPhase = 0; // jede ganze Zahl = ein Fuß setzt auf
     this.bob = 0;
     this.landing = 0; // Einsacken nach einer Landung (Meter)
@@ -72,6 +73,7 @@ export class Player {
     this.crouching = false;
     this.crouch = 0;
     this.jumpBuffer = 0;
+    this.jumped = false;
     this.landing = 0;
     this.fromFlight = false;
     this.mode = 'idle';
@@ -86,6 +88,7 @@ export class Player {
     this.airTime = COYOTE_TIME;
     this.crouching = false;
     this.crouch = 0;
+    this.jumped = false;
     this.bob = 0;
     this.landing = 0;
     this.fromFlight = true;
@@ -99,6 +102,7 @@ export class Player {
   update(dt, c) {
     if (c.crouchToggle) this.crouching = !this.crouching;
     this.jumpBuffer = c.jump ? JUMP_BUFFER : Math.max(0, this.jumpBuffer - dt);
+    this.jumped = false;
 
     let ix = c.right;
     let iz = c.forward;
@@ -143,6 +147,7 @@ export class Player {
         this.velocity.y = JUMP_SPEED;
         this.onGround = false;
         this.airTime = COYOTE_TIME;
+        this.jumped = true;
       }
     }
     this.velocity.y = Math.max(this.velocity.y - GRAVITY * dt, -MAX_FALL_SPEED);

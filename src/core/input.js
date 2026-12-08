@@ -2,6 +2,7 @@
 // Tasten werden über ihre Position erkannt (e.code), damit WASD auf deutschen und
 // englischen Tastaturen gleich liegt. Zum Umsehen wird die Maus im Spiel „gefangen“
 // (Pointer Lock). Klappt das wiederholt nicht, geht es ersatzweise mit gedrückter Maustaste.
+// Die linke Maustaste im Spielbild zählt wie eine Taste: 'MouseLeft'.
 import { clamp } from './math.js';
 
 // Tasten des Spiels, bei denen der Browser nichts eigenes tun soll: F3 öffnet sonst die Suche,
@@ -48,7 +49,9 @@ export class Input {
     window.addEventListener('keyup', (e) => this.onKeyUp(e));
     window.addEventListener('blur', () => this.reset());
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 0) this.dragging = false;
+      if (e.button !== 0) return;
+      this.dragging = false;
+      this.held.delete('MouseLeft');
     });
     document.addEventListener('mousemove', (e) => this.onMouseMove(e));
     document.addEventListener('pointerlockchange', () => this.onLockChange());
@@ -65,6 +68,11 @@ export class Input {
   /** Taste wurde in diesem Bild neu gedrückt. */
   pressed(code) {
     return this.justPressed.has(code);
+  }
+
+  /** Verbraucht einen Tastendruck: pressed(code) meldet ihn in diesem Bild nicht noch einmal. */
+  consume(code) {
+    this.justPressed.delete(code);
   }
 
   requestLock() {
@@ -113,7 +121,10 @@ export class Input {
   }
 
   onMouseDown(e) {
-    if (this.locked || e.button !== 0) return;
+    if (e.button !== 0) return;
+    this.justPressed.add('MouseLeft');
+    this.held.add('MouseLeft');
+    if (this.locked) return;
     if (this.dragMode) this.dragging = true;
     this.requestLock();
   }

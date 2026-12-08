@@ -1,6 +1,6 @@
 # GORILLA – Projekt- und Entwicklungsplan
 
-**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Schritt 1.1 (Ego-Steuerung) · **Als Nächstes:** 1.2 Gesundheit und Ausdauer
+**Stand:** 9. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Schritte 1.1 (Ego-Steuerung) und 1.2 (Gesundheit und Ausdauer) · **Als Nächstes:** 1.3 Interaktion und Taschenlampe
 
 > **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
 
@@ -355,7 +355,14 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
   - Stämme und große Felsen halten auf, man gleitet an ihnen entlang; steile Hänge bremsen bergauf; der Weltrand hält.
   - Kamera wippt leicht mit den Schritten, sackt bei Landungen kurz ein; beim Sprinten wird das Blickfeld etwas weiter.
   - Jeder Schritt meldet sich (Grundlage für Schrittgeräusche in 1.4). Flugmodus aus: Man fällt von der Flughöhe zu Boden.
-- **1.2** Gesundheit und Ausdauer mit einfachem HUD.
+- **1.2** *(fertig)* Gesundheit und Ausdauer mit einfachem HUD.
+  - Ausdauer: Sprint kostet 12 pro Sekunde (gut 8 Sekunden am Stück), ein Sprung 8. Nach 1 Sekunde Pause kommt sie zurück: 22 pro Sekunde im Stehen, 14 beim Gehen. Leer bedeutet erschöpft: kein Sprint und kein Sprung bis 30.
+  - Gesundheit: Fallschaden ab gut 3 m Höhe (5 m ≈ 15, 10 m ≈ 48 Schaden), nicht nach dem Flugmodus. Nach 10 Sekunden ohne Schaden heilt sie 0,5 pro Sekunde, aber nur bis 60.
+  - HUD unten links: schmale Balken für Gesundheit und Ausdauer, die sich bei vollem Wert ausblenden. Verlorene Gesundheit bleibt kurz hell stehen, bei Erschöpfung blinkt die Ausdauer orange.
+  - Bild: Treffer färben den Rand rot und geben einen kurzen Ruck. Bei wenig Gesundheit (unter 35) wird das Bild blass, und der Rand pocht im Herzschlag. Außer Atem werden die Ränder dunkler, und die Sicht hebt und senkt sich mit dem Atem.
+  - Ton: Keuchen nach Anstrengung, Herzschlag bei wenig Gesundheit, dumpfer Schlag und Pfeifen im Ohr bei Treffern. Danach klingt die Welt kurz dumpf, die eigenen Körpergeräusche bleiben klar. Neuer Lautstärkeregler „Effekte“.
+  - Tod: Die Sicht sinkt zu Boden und kippt, das Herz wird langsamer und hört auf. Klick oder Leertaste beginnen gesund am Startpunkt neu.
+  - Admin: Unverwundbar, Ausdauer unbegrenzt, „Schaden −25“, „Heilen“. Debug-Anzeige: Gesundheit, Ausdauer und Puls.
 - **1.3** Interaktion und Taschenlampe.
 - **1.4** Schritte und Geräusche; Lautstärke in der Debug-Anzeige sichtbar.
 
@@ -433,7 +440,7 @@ Seit dem 8.12.2026 arbeite ich die Schritte auf deinen Wunsch nacheinander ohne 
 1. Ich analysiere den aktuellen Stand.
 2. Ich setze den nächsten Schritt um.
 3. Ich baue mit `npm run build`, prüfe die Konsole und mache Screenshots und Tests im automatisierten Browser.
-4. Ich committe den geprüften Schritt lokal („Schritt X.Y: …“). Auf GitHub hochladen machst du.
+4. Ich lasse den geprüften Schritt als Änderungen im Arbeitsverzeichnis liegen. Committen und auf GitHub hochladen machst du selbst (seit 9.12.2026).
 5. Ich berichte kurz, was neu ist und wie du es testest.
 
 Deine Rückmeldungen arbeite ich jederzeit ein, auch rückwirkend. Wo du sonst entschieden hättest, wähle ich eine sinnvolle Lösung und halte sie in Abschnitt 13 fest. Anhalten muss ich nur, wenn etwas ohne dich nicht geht, z. B. Zugangsdaten für einen Server.
@@ -473,5 +480,7 @@ Deine Rückmeldungen arbeite ich jederzeit ein, auch rückwirkend. Wo du sonst e
 **Von mir gewählt (änderbar, sag Bescheid):**
 
 - **Steuerung (1.1):** Ducken auf C statt Strg, weil Strg+W im Browser den Tab schließt und sich das nicht verhindern lässt. Schleichen auf Alt (mit dem Daumen gut erreichbar). Ducken schaltet um, statt gehalten zu werden.
+- **Gesundheit (1.2):** Wunden heilen von selbst nur bis 60 %. So bleiben Verbandszeug und Erste-Hilfe-Kasten (3.4) wichtig. Nach dem Tod geht es vorerst gesund am Startpunkt weiter; Speicherstände kommen mit Phase 6.
+- **HUD (1.2):** Volle Balken blenden sich aus, damit im dunklen Wald wenig vom Bild ablenkt.
 
 **Später zu klären:** Technik für den Multiplayer, Story und Setting, Adresse der Veröffentlichung.
