@@ -1,0 +1,90 @@
+/* Grundlayout und Einblendungen über dem Spielbild. */
+:root {
+  --bg: #06090a;
+  --text: #d8d2c2;
+  --accent: #a3221a;
+  --panel: rgba(6, 9, 10, 0.74);
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+
+body {
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#game { position: fixed; inset: 0; display: block; width: 100%; height: 100%; outline: none; }
+
+/* Ebene für alle Einblendungen; Klicks gehen durch zum Spielbild. */
+#ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  margin: 0 0.15em;
+  padding: 0 0.45em;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: 600 12px/1.6 var(--font);
+  text-align: center;
+}
+
+/* Bedienhinweis unten in der Mitte, solange die Maus nicht gefangen ist */
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 11%;
+  transform: translateX(-50%);
+  padding: 12px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 14px;
+  line-height: 1.9;
+  text-align: center;
+  white-space: nowrap;
+  transition: opacity 0.3s ease;
+}
+.hint b { color: #fff; font-weight: 600; }
+.hint .sub { font-size: 12px; opacity: 0.75; }
+.hint.hidden { opacity: 0; }
+
+/* Kurze Meldung oben in der Mitte, z. B. nach dem Wechsel der Grafikstufe */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  transform: translate(-50%, -6px);
+  padding: 8px 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Debug-Anzeige (F3) */
+.debug {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: #b9e6c4;
+  font: 12px/1.55 var(--mono);
+  white-space: pre;
+}
+.debug.on { display: block; }

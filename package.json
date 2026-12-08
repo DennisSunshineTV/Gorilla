@@ -1,0 +1,20 @@
+{
+  "name": "gorilla",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GORILLA – 3D-Survival-Horror im Browser (JavaScript, Three.js, Vite)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "screenshot": "node scripts/screenshot.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "vite": "^8.4.2"
+  }
+}

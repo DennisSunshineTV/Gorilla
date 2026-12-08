@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#06090a" />
+    <meta name="description" content="GORILLA – Survival-Horror im Browser. Etwas Großes lebt in diesem Wald." />
+    <title>GORILLA</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306090a'/%3E%3Cpath d='M17 52 27 12M31 54 37 10M45 52 49 16' stroke='%23a3221a' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <style>
+      /* Der Ladebildschirm steht direkt hier, damit er sofort erscheint –
+         noch bevor JavaScript und das Stylesheet geladen sind. */
+      html, body { margin: 0; height: 100%; background: #06090a; overflow: hidden; }
+      #loading {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        background: radial-gradient(ellipse at 50% 40%, #121c1a 0%, #06090a 70%);
+        color: #c9c4b5; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+        transition: opacity 0.9s ease;
+      }
+      #loading.done { opacity: 0; pointer-events: none; }
+      .ld-title {
+        font-size: clamp(42px, 9vw, 96px); font-weight: 800;
+        letter-spacing: 0.32em; padding-left: 0.32em; /* gleicht den Abstand nach dem letzten Buchstaben aus */
+        color: #e3ddcc; text-shadow: 0 0 24px rgba(163, 34, 26, 0.45);
+      }
+      .ld-sub { font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.55; }
+      .ld-bar { width: min(320px, 70vw); height: 3px; margin-top: 18px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+      .ld-bar i { display: block; width: 0; height: 100%; background: #a3221a; transition: width 0.25s ease; }
+      #load-text { min-height: 1.5em; max-width: min(560px, 86vw); font-size: 13px; line-height: 1.5; text-align: center; opacity: 0.7; }
+      #load-text.err { color: #ff8a7a; opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="ui"></div>
+    <div id="loading">
+      <div class="ld-title">GORILLA</div>
+      <div class="ld-sub">Etwas Großes lebt in diesem Wald</div>
+      <div class="ld-bar"><i id="load-bar"></i></div>
+      <div id="load-text">Der Wald erwacht …</div>
+      <noscript>Dieses Spiel braucht JavaScript. Bitte aktiviere es in deinem Browser.</noscript>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

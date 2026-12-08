@@ -1,0 +1,15 @@
+# Abhängigkeiten und Build-Ausgaben
+node_modules/
+dist/
+dist-single/
+
+# Zwischenspeicher von Vite
+.vite/
+
+# Protokolle und Test-Screenshots
+*.log
+screenshot*.png
+
+# System
+.DS_Store
+Thumbs.db

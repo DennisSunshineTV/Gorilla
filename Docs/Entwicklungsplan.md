@@ -1,0 +1,453 @@
+# GORILLA – Projekt- und Entwicklungsplan
+
+**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Schritt 0.1 (Fundament) – wartet auf deinen Test
+
+> **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
+
+---
+
+## 0. Kurzfassung
+
+- **Aufbau wie Abyssal:** reines JavaScript mit Three.js, gebaut mit Vite. Läuft in jedem aktuellen Browser und auf jedem einfachen Webspace, auf Wunsch auch als eine einzige HTML-Datei.
+- **Alles aus Code:** Modelle, Texturen, Geräusche und Musik erzeugt der Code beim Laden. Es gibt keine Modell-, Bild- oder Audiodateien und damit keine fremden Rechte.
+- **Klein:** Abyssal ist als fertiger Build 1,5 MB groß. Gorilla soll in derselben Größenordnung bleiben (Ziel: unter 5 MB). Nötig sind nur Node.js, VS Code und ein Browser – alles ist schon installiert.
+- **Eigener Code, Abyssal als Vorbild:** Renderer mit Bildeffekten und Grafikstufen, Eingabe, Einstellungen, Klangsynthese, Konten, Speicherstände, Admin-Bereich, Ladebildschirm und Einzeldatei-Build schreibe ich für Gorilla neu und orientiere mich dabei an Abyssal. Einzelne passende Teile darf ich übernehmen. Abyssal selbst bleibt unverändert.
+- **Neu für Gorilla:** Ego-Perspektive, offene Waldwelt, der Gorilla mit seiner KI, Waffen, Inventar und Überlebenswerte.
+- **Grenze:** Ein Gorilla aus Code wirkt eher stilisiert als fotorealistisch. Den Horror tragen Dunkelheit, Nebel, Taschenlampe, Silhouette, Bewegung und Sound – wie bei Abyssal.
+
+---
+
+## 1. Ausgangslage
+
+| Punkt | Befund | Folge |
+|---|---|---|
+| Projektordner | `C:\Users\windo\Documents\React\Gorilla\Gorilla`; die React/Vite-Vorlage wurde am 8.12.2026 mit deiner Freigabe gelöscht | Enthält seit Schritt 0.1 das eigene Fundament |
+| GitHub-Repo | `DennisSunshineTV/Gorilla`, noch leer, mit dem Ordner verbunden | Nimmt das Projekt auf |
+| Vorbild Abyssal | `C:\Users\windo\Documents\React\MetalGear\MetalGear` (Repo `DennisSunshineTV/MetalGear`): ca. 15.600 Zeilen JavaScript, als Pakete nur `three` 0.170.0 und `vite`, Build 1,5 MB | Gleicher Aufbau für Gorilla, aber eigener Code |
+| Node.js / npm | 24.20.0 / 11.19.0 | Vorhanden |
+| Browser | Edge (bei Windows dabei) | Vorhanden |
+| PC | RTX 4070 SUPER, i9-11900K, 32 GB RAM | Mehr als genug |
+| Speicherplatz | C: 75 GB frei | Reicht locker |
+
+---
+
+## 2. Was ich beitragen kann – und was nicht
+
+**Das kann ich:**
+
+- Den gesamten Code schreiben – auch Gorilla-Modell, Wald, Texturen, Geräusche und Musik, weil das alles aus Code entsteht.
+- Mit `npm run build` prüfen, ob alles fehlerfrei baut.
+- Das Spiel in einem automatisierten Browser (deinem Edge) starten und Screenshots auswerten. So prüfe ich Grafik und Abläufe selbst.
+- Kleine automatische Tests für die Spiellogik schreiben (Inventar, Überlebenswerte, KI-Entscheidungen).
+- Funktionen von Three.js in der installierten Version nachprüfen, statt sie zu raten.
+
+**Das kann ich nicht – so lösen wir es:**
+
+| Grenze | Lösung |
+|---|---|
+| Spielgefühl, Spaß und Schwierigkeit beurteilen | Du spielst und gibst Rückmeldung; ich werte Screenshots und Konsolenausgaben aus |
+| Fotorealismus wie in Unreal Engine | Atmosphäre über Licht, Nebel, Fell-Shader und Sound. Reicht dir das später nicht, kann ein gekauftes Modell dazukommen |
+
+---
+
+## 3. Spielkonzept (Richtschnur)
+
+Dieser Ablauf gilt als Richtschnur für alle Schritte. Ändern lässt er sich jederzeit.
+
+**Design-Säulen**
+
+1. **Gejagt werden:** Der Gorilla ist klug, lernt dazu und ist nie ganz berechenbar.
+2. **Hören vor Sehen:** Geräusche sind die wichtigste Information – für dich und für ihn.
+3. **Vorbereitung gewinnt:** Wer Spuren liest und Kameras und Fallen klug platziert, überlebt.
+
+**Spielablauf**
+
+1. **Erkunden und sammeln:** Hütten, Camps und Forschungsstation nach Waffen, Munition, Nahrung und Werkzeug durchsuchen. Tagsüber ist es sicherer.
+2. **Aufspüren:** Spuren lesen, Kameras aufstellen, mit dem Fernglas beobachten. Ziel: Revier, Wege und Nest des Gorillas finden.
+3. **Vorbereiten:** Fallen auf seine Wege stellen, Verstecke und Fluchtwege kennen, Munition sparen.
+4. **Konfrontieren:** Ihn verwunden, bis er sich zurückzieht, dann der Blutspur zum Nest folgen. Dort findet der Endkampf statt.
+5. **Überleben:** Hunger, Durst und Verletzungen begleiten dich die ganze Zeit. Nachts jagt der Gorilla aktiver.
+
+**Sieg:** Gorilla besiegt. **Niederlage:** Tod, weiter ab dem letzten Spielstand.
+
+**Perspektive und Plattform:** Ego-Perspektive, wie in deiner Beschreibung (Abyssal nutzt eine Schulterkamera). PC-Browser mit Maus und Tastatur; eine Touch-Steuerung wie bei Abyssal ist später möglich.
+
+Story, Setting und Namen entwerfen wir in einem eigenen Schritt – vollständig eigenständig, ohne Inhalte aus BIGFOOT.
+
+---
+
+## 4. Technische Grundsatzentscheidungen
+
+1. **Aufbau wie Abyssal:** JavaScript-Module, Three.js in fester Version (wie Abyssal: 0.170.0), Vite. Relative Pfade, damit der Build auf jedem Webspace und in jedem Unterordner läuft, dazu ein Einzeldatei-Build.
+2. **Alles prozedural:** Modelle aus Grundformen und eigenen Geometrien, Texturen per Canvas und Shader, Geräusche und Musik per Web Audio, Funksprüche über die Sprachausgabe des Browsers (abschaltbar).
+3. **Keine Physik-Bibliothek:** Kollisionen löst der Code selbst wie bei Abyssal (Kreise gegen Boxen und Gelände, Sichtlinien). Baumstämme sind einfach Kreise. Das hält das Spiel klein und schnell.
+4. **Oberfläche in HTML und CSS** wie bei Abyssal, ohne React.
+5. **Datengetrieben:** Waffen, Gegenstände, Angriffe und Schwierigkeitsgrade stehen in Tabellen. Fürs Balancing muss keine Logik geändert werden.
+6. **Spiellogik von der Grafik getrennt**, soweit es ohne Mehraufwand geht. Das erleichtert Tests und später den Multiplayer.
+7. **KI als Zustandsautomat** mit Gedächtnis und Spannungs-Regler (Abschnitt 9). Die Wahrnehmung baut auf dem Prinzip von Abyssal auf: Sichtlinie, Taschenlampe, Schleichen und Geräuschpegel des Spielers.
+8. **Leistung:** Bäume als Instanzen, zusammengefasste Geometrie (wie der `Batcher` in Abyssal), wiederverwendete Lichter, Nebel begrenzt die Sichtweite, Grafikstufen wie in Abyssal. Ziel: 60 FPS.
+9. **Admin- und Debug-Werkzeuge ab Tag 1:** Admin-Bereich wie in Abyssal (unverwundbar, Teleport, Gegenstände), dazu eine KI-Anzeige und Cheats für den Gorilla.
+10. **Benennung:** Code-Bezeichner auf Englisch; Kommentare, Spieltexte und Dokumentation auf Deutsch – wie bei Abyssal.
+
+---
+
+## 5. Projektstruktur
+
+```text
+Gorilla/                       C:\Users\windo\Documents\React\Gorilla\Gorilla
+├── index.html                 Canvas, Oberflächen-Ebene, Ladebildschirm
+├── package.json               three und vite (dazu Test-Werkzeuge nur für die Entwicklung)
+├── vite.config.js             relative Pfade wie bei Abyssal
+├── README.md                  Steuerung, Inhalt, Technik
+├── Docs/                      dieser Plan
+├── scripts/                   screenshot.mjs (Test-Screenshots), ab 0.2 inline-build.mjs (Einzeldatei-Build)
+├── public/api/                (optional) PHP für das Registrierungs-Log wie bei Abyssal
+└── src/
+    ├── main.js                Einstieg, Fehleranzeige
+    ├── style.css              Oberfläche im Horror-Stil
+    ├── core/                  Renderer und Bildeffekte, Eingabe, Einstellungen, Klangsynthese,
+    │                          Texturen, Konten
+    ├── world/                 Gelände, Wald, Wasser, Höhlen, Hütten und Requisiten,
+    │                          Tageszeit, Wetter, Spuren, Verstecke
+    ├── game/                  Spielablauf, Spieler mit Ego-Kamera, Inventar, Waffen, Ausrüstung,
+    │                          Überleben, Speicherstände, Schwierigkeit
+    ├── gorilla/               Modell und Bewegungen, Fell-Shader, Wahrnehmung, Gedächtnis,
+    │                          Zustände, Angriffe, Wegfindung, Spannungs-Regler
+    ├── data/                  Tabellen: Waffen, Gegenstände, Angriffe, Schwierigkeitsgrade
+    └── ui/                    HUD, Inventar, Karte, Menüs, Einstellungen, Admin-Bereich
+```
+
+**Wichtigste geplante Module** (Namen noch änderbar):
+
+| Bereich | Module |
+|---|---|
+| Kern (eigener Code, Vorbild Abyssal) | `GameRenderer`, `Input`, `Settings`, `AudioEngine`, Texturen, `Accounts` |
+| Spiel | `Game`, `Player` (Ego-Kamera), `Inventory`, `Weapon`, `Survival`, Speicherstände |
+| Gorilla | `GorillaModel`, `Gorilla`, `GorillaBrain`, `Perception`, `GorillaMemory`, `AttackSelector`, `Pathfinder`, `TensionDirector` |
+| Welt | `Terrain`, `Forest`, `Water`, `Caves`, Requisiten, `TimeOfDay`, `Weather`, `Tracks`, `HidingSpots` |
+| Oberfläche | `UI` (HUD, Menüs, Inventar, Karte, Admin) |
+
+---
+
+## 6. Liste aller Systeme
+
+Alles wird für Gorilla neu geschrieben. Die Spalte „Vorbild“ zeigt, wo Abyssal als Vorlage dient.
+
+| # | System | Inhalt | Vorbild | Phase |
+|---|---|---|---|---|
+| 1 | Projekt und Build | Vite, relative Pfade, Einzeldatei-Build | Abyssal | 0 |
+| 2 | Renderer und Grafikstufen | Bloom, eigener Bildeffekt-Shader, Qualitätsstufen | Abyssal | 0 |
+| 3 | Admin und Cheats | unverwundbar, Teleport, Gegenstände, KI-Anzeige | Abyssal, dazu neu | 0 |
+| 4 | Spielerbewegung | Ego-Perspektive: Laufen, Sprinten, Schleichen, Ducken, Springen | Abyssal | 1 |
+| 5 | Interaktion | Anschauen + E: aufheben, öffnen, benutzen | Abyssal | 1 |
+| 6 | Gesundheit und Ausdauer | Schaden, Tod, Regeneration, Ausdauerverbrauch | neu | 1 |
+| 7 | Geräusche | Lautstärke jeder Aktion für die KI, Schritte je Untergrund | Abyssal, erweitert | 1 |
+| 8 | Gorilla-Modell | aus Code: Körper, Fell, Gesicht, Bewegungen | neu | 2 und 5 |
+| 9 | Wahrnehmung | Sehen, Hören, Schaden, Verdachtswert | Abyssal, erweitert | 2 |
+| 10 | Verhaltenszustände | Ruhig, Wachsam, Suchend, Jagend, Angreifend, Verletzt, Rückzug | neu | 2 |
+| 11 | Wegfindung | Wege durch den Wald um Bäume, Felsen und Hütten | neu | 2 |
+| 12 | Angriffe | 8 Angriffe, je nach Entfernung, nie durch Wände | neu | 2 und 5 |
+| 13 | Spannungs-Regler | Druck dosieren, Pausen erzwingen | neu | 2 |
+| 14 | Waffen | 5 Waffen, weitere freischaltbar; Trefferzonen | neu | 3 |
+| 15 | Inventar | aufheben, ablegen, benutzen, wechseln, Munition, kombinieren | Abyssal, erweitert | 3 |
+| 16 | Überleben | Hunger, Durst, Verletzungen mit Folgen für die Bewegung, Heilung | neu | 3 |
+| 17 | Ausrüstung | Taschenlampe, Nachtsicht, Fernglas, Funkgerät, Kameras, Bärenfalle, Elektrofalle, Werkzeugkasten | teils Abyssal | 1 und 3 |
+| 18 | Waldwelt | Gelände, Wald, Berge, Flüsse, Seen, Höhlen, Orte | teils Abyssal (Gelände, Wasser, Höhlen) | 4 |
+| 19 | Tag und Nacht | Sonne, Mond, Himmel, Licht; nachts gefährlicher | neu | 4 |
+| 20 | Wetter | Regen, Nebel, Gewitter, Wind, Sturm; wirkt auf Sicht und Gehör | neu (Partikel wie in Abyssal) | 4 |
+| 21 | Spuren | Fußabdrücke, Äste, Blut, Fell, Zerstörung; frisch oder alt | neu | 4 |
+| 22 | Verstecke und Zerstörung | Verstecke, aufbrechbare Türen und Zäune, umwerfbare Objekte | neu | 4 |
+| 23 | Menüs | Hauptmenü, Pause, Einstellungen, Steuerung, Karte | Abyssal | 6 |
+| 24 | Konten, Speichern, Laden | Spielen nur mit Konto; 5 Speicherplätze und automatisches Speichern | Abyssal | 6 |
+| 25 | Schwierigkeitsgrade | Leicht, Normal, Schwer, Albtraum | Abyssal, erweitert | 6 |
+| 26 | Sound und Musik | Web-Audio-Synthese, 3D-Klang, Musik nach Bedrohungslage | Abyssal, erweitert | 7 |
+| 27 | Multiplayer | Koop bis 4 Spieler | neu | 8 |
+| 28 | Veröffentlichung | Upload auf deinen Webspace | Abyssal | 9 |
+
+---
+
+## 7. Programme und Pakete
+
+- **Nötig:** Node.js, VS Code, Git und ein Browser – alles vorhanden.
+- **Pakete im Spiel:** nur `three` (feste Version 0.170.0) und `vite` (Version 8), wie bei Abyssal.
+- **Nur für meine Prüfungen in der Entwicklung:** `playwright-core` (Screenshots mit deinem installierten Edge, seit Schritt 0.1) und später `vitest` (Logik-Tests). Sie landen nicht im Spiel.
+- **Nicht nötig:** Unreal Engine, Visual Studio, Blender, Audio-Programme, gekaufte Modelle oder Sounds.
+
+**Sound und Musik:** Wie bei Abyssal erzeugt der Code alle Geräusche und die Musik live per Web Audio. Es gibt keine Aufnahmen. Damit stammen sie von mir als KI und enthalten keine fremden Aufnahmen oder Lizenzen. Grenze: Das Brüllen klingt synthetisch und nicht wie eine echte Tieraufnahme.
+
+---
+
+## 8. Plan: Gorilla-Modell und Bewegungen (alles aus Code)
+
+### 8.1 Steckbrief (Vorschlag)
+
+- Aufrecht ca. 2,8 m groß, auf allen vieren ca. 1,8 m Schulterhöhe.
+- Wirkt schwer: langsame, kraftvolle Bewegungen; in seiner Nähe wackelt bei jedem Schritt die Kamera.
+- Eigene Merkmale zum Wiedererkennen, z. B. Narben, ein trübes Auge, ein abgebrochener Eckzahn.
+- Die Größe bestimmt das Level-Design: Durch eine 2 m hohe Tür kommt er nicht aufrecht, er muss sie aufbrechen. Enge Stellen sind natürliche Verstecke.
+
+### 8.2 Aufbau des Modells
+
+- **Körper:** aus eigenen Geometrien zusammengesetzt – Rumpf, massiger Brustkorb, Schultern, lange Arme, Fäuste, kurze Beine, Kopf mit Überaugenwulst und Schnauze.
+- **Phase 2:** einfacher Platzhalter aus starren Teilen. Das reicht für die KI.
+- **Phase 5:** Skelett im Code mit daran gebundener Haut, damit sich Schultern und Arme weich verformen. Der Brustkorb atmet, beim Angriff spannen sich die Muskeln sichtbar an.
+- **Haut und Gesicht:** prozedurale Texturen mit Falten, dunkler Haut und Narben.
+- **Augen:** eigene Kugeln mit feuchtem Glanz; der Blick folgt dem Spieler.
+- **Fell:** Shell-Fell-Shader – viele leicht versetzte Hüllen mit einem Fellmuster aus Rauschen, die sich bei Bewegung und Wind wiegen. Auf niedrigen Grafikstufen weniger Hüllen.
+- **Mimik:** bewegliche Kiefer, Lippen und Augenlider für Brüllen, Zähnefletschen, Schnauben, Blinzeln und Schmerz.
+
+### 8.3 Bewegungen (berechnet statt aufgenommen)
+
+- Knöchelgang und aufrechter Gang als berechnete Bewegungszyklen, Tempo stufenlos vom Schleichen bis zum Sturmangriff.
+- Füße und Fäuste setzen sauber auf dem Gelände auf.
+- Übergänge: Aufrichten und Absenken, Drehen auf der Stelle, Anlaufen, Abbremsen.
+- Gesten: Brusttrommeln, Schnüffeln, Umschauen, Lauschen, Fressen, Sitzen.
+- Jeder Angriff mit Ausholen, Treffer-Fenster und Erholung (Abschnitt 9.6).
+- Treffer-Reaktionen, Taumeln, Hinken, Festsitzen in der Bärenfalle, Stromschlag, Tod.
+- Schritte lösen Geräusche, Fußabdrücke und in seiner Nähe Kamerawackeln aus.
+
+Vorteil: Ich kann jede Bewegung selbst ändern und per Screenshot prüfen. Es braucht keinen Animator.
+
+### 8.4 Realismus
+
+Ein Gorilla aus Code wirkt eher stilisiert als fotorealistisch. Wir zeigen ihn deshalb so, wie Horrorfilme ihre Monster zeigen: meist im Dunkeln, im Nebel, im Licht der Taschenlampe, als Silhouette zwischen Bäumen – und man hört ihn, bevor man ihn sieht. Nach dem ersten Modell (Phase 2) entscheidest du anhand von Screenshots, ob dir die Richtung gefällt.
+
+---
+
+## 9. Plan: Künstliche Intelligenz
+
+### 9.1 Aufbau
+
+```text
+Wahrnehmung      (Sehen · Hören · Schaden)
+     │ Reize
+     ▼
+Gedächtnis       (letzte bekannte Position · Geräusche · Spuren · Fallen · Kameras · Verstecke)
+     │
+     ▼
+Zustandsautomat  (7 Zustände)   ◄── Spannungs-Regler
+     │                          ◄── Schwierigkeitsgrad (Tabelle)
+     ▼
+Aktionen         (Bewegen · Angreifen · Brüllen · Zerstören · Spuren hinterlassen)
+```
+
+### 9.2 Wahrnehmung
+
+- **Sehen:** Sichtkegel mit Reichweite; eine Sichtlinien-Prüfung stellt fest, ob Bäume oder Wände im Weg sind. Dunkelheit, Nebel und Regen verkürzen die Reichweite; eine eingeschaltete Taschenlampe verlängert sie stark (Nachtsicht dagegen nicht). Ducken, Stillstehen und dichtes Gebüsch machen dich schwerer sichtbar. Die Erkennung baut sich über einige Momente auf – du hast eine Chance zu reagieren.
+- **Hören:** Jede Aktion erzeugt ein Geräusch mit Lautstärke: Schleichen leise, Gehen mittel, Sprinten und Springen laut; Holzboden lauter als Moos; Schüsse sehr laut und weit hörbar; dazu Türen, fallende Gegenstände und ausgelöste Fallen. Regen, Sturm und Donner überdecken Geräusche – in beide Richtungen.
+- **Schaden:** Ein Treffer verrät ihm sofort die ungefähre Richtung des Schützen.
+- **Verdachtswert (0–100):** Reize erhöhen ihn, mit der Zeit sinkt er. Schwellenwerte schalten zwischen den Zuständen.
+- Später optional: Geruch mit Windrichtung.
+
+### 9.3 Verhaltenszustände
+
+| Zustand | Verhalten | Wechselt zu |
+|---|---|---|
+| **Ruhig** | Zieht zwischen Orten seines Reviers umher (Futter, Wasser, Nest, Aussichtspunkt), gewichtet nach Tageszeit und Bedürfnis statt zufällig; Ruhebewegungen | Wachsam (Reiz) |
+| **Wachsam** | Bleibt stehen, schnüffelt, schaut zur Quelle, grunzt – ein hörbares Warnsignal für dich | Suchend (Verdacht steigt), Ruhig (Verdacht sinkt) |
+| **Suchend** | Geht zur letzten bekannten Position, folgt frischen Spuren des Spielers, prüft Verstecke und Deckung in der Nähe | Jagend (Spieler gesehen), Ruhig (nach einiger Zeit) |
+| **Jagend** | *Anschleichen:* Hast du ihn nicht bemerkt, nähert er sich verdeckt hinter Bäumen und Gebäuden, gern von hinten oder seitlich. *Verfolgen:* offen und schnell, schneidet Wege ab | Angreifend (in Reichweite), Suchend (Sicht verloren) |
+| **Angreifend** | Wählt einen Angriff nach Entfernung, Winkel, Sichtlinie, Abklingzeit und Schwierigkeit | Jagend, Verletzt |
+| **Verletzt** | Kurze Reaktion (Taumeln, Brüllen), danach je nach Lage Wut (aggressiver) oder Vorsicht. Ab bestimmten Schwellen hinkt er und blutet (Blutspur) | Jagend, Rückzug |
+| **Rückzug** | Flieht zu Nest oder Höhle und erholt sich langsam; auch vom Spannungs-Regler ausgelöst | Ruhig (erholt), Jagend (in die Enge getrieben) |
+
+**Besondere Reaktionen**
+
+- **Revier verteidigen:** Betrittst du sein Kernrevier, warnt er erst (Brusttrommeln, Scheinangriff). Bleibst du, beginnt die Jagd.
+- **Schüsse:** Ein Schuss in Hörweite macht ihn sofort wachsam und lenkt ihn zum Schützen; ein Treffer löst „Verletzt" aus. Auf „Leicht" flieht er eher vor Schüssen.
+
+### 9.4 Was ihn intelligent wirken lässt
+
+- **Gedächtnis:** Er meidet Fallen, in die er getreten ist, zerstört Kameras, die er entdeckt hat, und prüft Verstecke, die du oft nutzt, häufiger (ab „Schwer").
+- **Hinterhalte:** Er wartet an Engstellen wie Brücken, die du oft benutzt.
+- **Abwechslung:** Gewichtete Zufallsauswahl mit Abklingzeiten; dieselbe Aktion nie zweimal direkt hintereinander.
+- **Umgebung:** Er wirft Objekte um, bricht Türen und Zäune auf, springt über Hindernisse und bewegt sich bewusst außerhalb deiner Sicht.
+- **Fairness:** Er schummelt nicht. Nur der Spannungs-Regler darf ihm einen groben Bereich verraten, nie deine genaue Position.
+
+### 9.5 Spannungs-Regler
+
+- Misst deine Anspannung: Nähe des Gorillas, Sichtkontakt, erlittener Schaden.
+- Bleibt sie zu lange hoch, zieht sich der Gorilla zurück – du bekommst eine Verschnaufpause.
+- Bleibt sie zu lange niedrig, erfährt er deinen ungefähren Bereich und nähert sich.
+- So wechseln sich Ruhe und Bedrohung ab, statt Dauerstress oder Langeweile. Der Schwierigkeitsgrad bestimmt, wie kurz die Pausen sind.
+
+### 9.6 Angriffe
+
+| Angriff | Entfernung | Wirkung | Bedingung |
+|---|---|---|---|
+| Schneller Faustschlag | bis 2,5 m | mittlerer Schaden, schnell | Sichtlinie |
+| Doppelarm-Hammerschlag | bis 3 m | hoher Schaden, langsam, ausweichbar | Sichtlinie |
+| Greifen, Hochheben, zu Boden schleudern | bis 2 m | sehr hoher Schaden, du bist kurz hilflos | du bist nicht in Deckung |
+| Anspringen | 3–10 m | hoher Schaden | freie Sprungbahn |
+| Umrennen | 5–20 m | hoher Schaden, wirft dich um | gerade, freie Strecke |
+| Gegenstand werfen | 8–30 m | mittlerer Schaden | werfbarer Gegenstand in der Nähe, freie Flugbahn |
+| Brüllen | beliebig | kein Schaden; Angst: Zielen wackelt, Ausdauer sinkt | Sichtkontakt |
+| Scheinangriff | 5–15 m | kein Schaden, Warnung | du bist in seinem Revier |
+
+- **Nie durch Wände:** Vor jedem Angriff prüft er Sichtlinie und Weg. Getroffen wird nur im Treffer-Fenster der Bewegung, per Kollisionsprüfung von seinen Händen aus. Steht eine Wand dazwischen, gibt es keinen Treffer.
+- **Jeder Angriff ist ein Tabelleneintrag** mit Bewegung, Geräuschen, Entfernung, Winkel, Schaden, Abklingzeit und dem Schwierigkeitsgrad, ab dem er erlaubt ist.
+
+### 9.7 Bewegung und Wegfindung
+
+- Ein Raster über der Welt, wie ein Schachbrett: Felder mit Bäumen, Felsen und Wänden sind gesperrt. Den Weg findet eine A*-Suche.
+- Weil der Gorilla breit ist, passt er nicht durch enge Stellen – das sind natürliche Verstecke.
+- Sprung- und Kletterstellen sind besondere Verbindungen im Raster.
+- Zerstörbare Hindernisse plant er als Weg ein, wenn er sie aufbrechen kann.
+
+### 9.8 Schwierigkeitsgrade (Startwerte, werden im Test angepasst)
+
+| Wert | Leicht | Normal | Schwer | Albtraum |
+|---|---|---|---|---|
+| Reaktionszeit | langsam | normal | schnell | sehr schnell |
+| Sicht- und Hörweite | ×0,7 | ×1,0 | ×1,25 | ×1,5 |
+| Schaden | ×0,6 | ×1,0 | ×1,3 | ×1,6 |
+| Verfolgungsdauer | kurz | normal | lang | sehr lang |
+| Ressourcen | ×1,5 | ×1,0 | ×0,7 | ×0,5 |
+| Lernen und Hinterhalte | aus | wenig | voll | voll, häufiger |
+| Sichere Orte | viele | einige | wenige | kaum |
+
+### 9.9 Testen und Debuggen
+
+- KI-Anzeige im Admin-Bereich: Zustand, Verdachtswert, Sichtkegel, Hörradius und geplanter Weg direkt in der 3D-Welt.
+- Cheats: Zustand erzwingen, Gorilla teleportieren, Spieler unsichtbar oder unhörbar machen, Gorilla Schaden zufügen.
+- Jeder Zustandswechsel steht mit Grund in der Browser-Konsole.
+- Weil die KI-Logik von der Grafik getrennt ist, kann ich sie im Test tausendfach durchspielen lassen und so Fehler und eintönige Muster finden.
+
+---
+
+## 10. Entwicklungsplan
+
+Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte späterer Phasen verfeinern wir, wenn wir dort ankommen.
+
+### Phase 0 – Fundament
+
+- **0.1** *(umgesetzt, wartet auf deinen Test)* React-Vorlage gelöscht, eigenes Fundament angelegt:
+  - Ladebildschirm mit Fortschritt und verständlicher Fehlermeldung, z. B. wenn WebGL 2 fehlt.
+  - Renderer mit Bildeffekten (Leuchten, Vignette, Filmkorn, Einblenden) und vier Grafikstufen.
+  - Eingabe: Maus wird eingefangen; klappt das nicht, Umsehen mit gedrückter Maustaste.
+  - Einstellungen im Browser-Speicher.
+  - Nachtszene zum Umsehen: Gelände, Himmel, Sterne, Mond, Nebel, Mondschatten.
+  - Tasten: F3 Debug-Anzeige, F4 Grafikstufe.
+  - Screenshot-Werkzeug für meine Prüfungen.
+  - Erster Commit nach deinem OK.
+- **0.2** Testwald mit Bäumen aus Code; Klang-Engine mit Wind; Grundlage des Admin-Bereichs; Einzeldatei-Build.
+
+*Ergebnis:* `npm run dev` zeigt ein dunkles Waldstück, in dem du dich umsehen kannst.
+
+### Phase 1 – Spieler
+
+- **1.1** Ego-Steuerung: Laufen, Sprinten, Schleichen, Ducken, Springen.
+- **1.2** Gesundheit und Ausdauer mit einfachem HUD.
+- **1.3** Interaktion und Taschenlampe.
+- **1.4** Schritte und Geräusche; Lautstärke in der Debug-Anzeige sichtbar.
+
+*Ergebnis:* Du läufst flüssig durch das Testgelände, und jede Aktion erzeugt ein messbares Geräusch.
+
+### Phase 2 – Gorilla-KI (mit Platzhalter-Modell)
+
+- **2.1** Platzhalter-Gorilla aus Code, Wegfindung, Patrouille im Revier (Ruhig).
+- **2.2** Wahrnehmung und Verdachtswert: Wachsam, Suchend, Jagend.
+- **2.3** Erste Angriffe (Faustschlag, Anspringen) mit Sichtlinienprüfung; Tod und Neustart des Spielers.
+- **2.4** Verletzt, Rückzug und Spannungs-Regler (Schaden zunächst per Cheat).
+
+*Ergebnis:* Der Gorilla patrouilliert, bemerkt dich, sucht, jagt und greift an.
+
+### Phase 3 – Kampf, Inventar, Überleben
+
+- **3.1** Waffen-Grundsystem und Pistole; Trefferzonen am Gorilla (Kopf, Körper, Gliedmaßen).
+  **→ Meilenstein „Vertical Slice 1":** Ein Waldstück, in dem dich der Gorilla jagt und du dich wehren kannst. Hier prüfen wir, ob sich das Spiel gut anfühlt.
+- **3.2** Revolver, Jagdgewehr, Schrotflinte, Sturmgewehr.
+- **3.3** Inventar: aufheben, ablegen, benutzen, wechseln, Munition, kombinieren (z. B. Batterien in Lampe, Nachtsicht oder Elektrofalle).
+- **3.4** Hunger, Durst, Verletzungen (Hinken macht langsamer, Blutung kostet Gesundheit), Verbandskasten, Erste-Hilfe-Kasten, Nahrung, Wasser.
+- **3.5** Fernglas, Nachtsicht, Funkgerät, Überwachungskameras, Bärenfalle, Elektrofalle, Werkzeugkasten (Fallen und Kameras reparieren, Türen verbarrikadieren).
+
+### Phase 4 – Welt
+
+- **4.1** Waldgebiet von etwa 1 × 1 km mit Gelände, Wald, Fluss und See, in Abschnitten aufgebaut. Später erweiterbar – lieber dicht gefüllt als riesig und leer.
+- **4.2** Orte: Hütten, Forschungsstation, Camps, Straßen, Holzbrücken, Aussichtstürme, verlassene Fahrzeuge, Höhlen.
+- **4.3** Tag-Nacht-Wechsel.
+- **4.4** Wetter: Regen, Nebel, Gewitter, Wind, Sturm, dunkle Nächte – mit Wirkung auf Sicht und Gehör.
+- **4.5** Spuren und Hinweise: vom Gorilla laufend hinterlassen und von Hand platziert (zerstörte Hütten, beschädigte Fahrzeuge, umgeworfene Bäume).
+- **4.6** Verstecke, zerstörbare Türen und Zäune, umwerfbare Objekte.
+
+### Phase 5 – Gorilla final
+
+- **5.1** Modell mit Skelett und Haut.
+- **5.2** Bewegungen: Gangarten, Übergänge, Gesten.
+- **5.3** Fell-Shader.
+- **5.4** Gesicht, Augen und Mimik.
+- **5.5** Restliche Angriffe: Greifen, Umrennen, Werfen, Brüllen, Scheinangriff.
+
+### Phase 6 – Menüs, Konten, Speichern
+
+- **6.1** Hauptmenü im Horror-Stil: Neues Spiel, Spiel fortsetzen, Multiplayer (bis Phase 8 ausgegraut), Einstellungen, Schwierigkeitsgrad, Steuerung, Spiel verlassen. Dazu Pausemenü.
+- **6.2** Konten und Speicherstände wie bei Abyssal. Gespielt wird nur mit Konto. Bis dahin starten die Testversionen ohne Anmeldung.
+- **6.3** Schwierigkeitsgrade.
+- **6.4** Ziele, Sieg, Niederlage, Story-Rahmen.
+
+### Phase 7 – Sound und Atmosphäre
+
+Erste Geräusche gibt es ab Phase 1.
+
+- **7.1** Klangwelt per Web Audio: Wind, Regen, Gewitter, Vögel, die verstummen, wenn der Gorilla nahe ist, schwere Schritte, knackende Äste, Brüllen; Dämpfung durch Wände.
+- **7.2** Musik, die sich nach der Bedrohung richtet.
+
+*Ergebnis:* Du erkennst am Klang, ob der Gorilla in der Nähe ist.
+
+### Phase 8 – Multiplayer (Koop bis 4 Spieler)
+
+Vorher entscheiden wir die Technik: Peer-to-Peer per WebRTC (ein Spieler ist Gastgeber, dein Webspace vermittelt nur die Verbindung) oder ein eigener Node.js-Server.
+
+- **8.1** Spielzustand zwischen den Spielern abgleichen; der Gorilla läuft beim Gastgeber bzw. auf dem Server.
+- **8.2** Lobby: Raum erstellen, Freunde per Link oder Code einladen.
+- **8.3** Eigene Spielfiguren, Gegenstände tauschen, Niederschlagen und Wiederbeleben. Der Gorilla wählt gezielt Opfer (z. B. wer allein ist) und wird mit der Spielerzahl stärker.
+
+### Phase 9 – Feinschliff und Veröffentlichung
+
+Leistung, Grafikstufen, Tests in Chrome, Edge und Firefox, Fehlerbehebung. Veröffentlichung wie bei Abyssal: `dist/` auf deinen Webspace laden, z. B. unter einer eigenen Subdomain.
+
+---
+
+## 11. Arbeitsablauf pro Schritt
+
+1. Ich analysiere den aktuellen Stand.
+2. Ich nenne die Dateien, die ich anlegen oder ändern will, und was ich umsetze.
+3. Du gibst frei.
+4. Ich setze nur diesen Schritt um.
+5. Ich baue mit `npm run build`, prüfe die Konsole und mache Screenshots im automatisierten Browser.
+6. Ich erkläre dir, wie du das Ergebnis testest.
+7. Du testest und gibst Rückmeldung, gern mit Screenshot.
+8. Nach deinem OK committe ich.
+
+**Regeln:** Keine funktionierenden Dateien ohne Rückfrage löschen. Keine erfundenen Funktionen – Three.js-Funktionen prüfe ich in der installierten Version. Was nicht geht, erkläre ich und schlage eine Lösung vor. Abyssal ändere ich nie. Es dient als Vorbild, und ich übernehme höchstens einzelne passende Teile.
+
+**Praktisch:** Zum Testen startest du `npm run dev`, öffnest die Adresse aus der Konsole (meist http://localhost:5173) und klickst ins Bild. Änderungen am Code erscheinen beim Speichern sofort.
+
+---
+
+## 12. Risiken
+
+| Risiko | Gegenmaßnahme |
+|---|---|
+| Umfang zu groß | Vertical Slice zuerst, Funktionen nach Priorität, lieber eine kleine, dichte Karte |
+| Gorilla aus Code wirkt nicht realistisch genug | Früh ein Modell zeigen (Screenshots) und schrittweise verbessern; notfalls später ein gekauftes Modell |
+| Leistung im offenen Wald (Abyssal spielt in Räumen) | Instanzen, Nebel, Grafikstufen, früh messen |
+| KI wirkt dumm oder unfair | KI-Anzeige, Logs, Simulationen, Spannungs-Regler, viele Testrunden |
+| Eigener Code dauert länger als Übernehmen | Bewährte Lösungen aus Abyssal als Vorbild; einzelne Teile übernehmen, wo sie passen. Abyssal selbst bleibt unverändert |
+| Multiplayer im Browser | Technik vor Phase 8 entscheiden; Logik von Anfang an von der Grafik trennen |
+| Konten und Spielstände liegen im Browser | Wie bei Abyssal kein Schutz gegen Manipulation; für ein Einzelspieler-Spiel unkritisch |
+
+---
+
+## 13. Entscheidungen
+
+**Entschieden am 8.12.2026:**
+
+- Projektordner `C:\Users\windo\Documents\React\Gorilla\Gorilla`.
+- Browser-Spiel ohne Unreal Engine, Aufbau wie Abyssal.
+- **Eigener Code für Gorilla.** Abyssal und die anderen Projekte im React-Ordner dienen als Vorbild; einzelne Teile dürfen übernommen werden.
+- **Neuanfang:** Die React-Vorlage wurde gelöscht und durch das eigene Fundament ersetzt (Schritt 0.1).
+- **Konten:** Gespielt wird nur mit Konto, wie bei Abyssal (Phase 6.2).
+- **Spielkonzept:** Abschnitt 3 gilt als Richtschnur.
+
+**Später zu klären:** Technik für den Multiplayer, Story und Setting, Adresse der Veröffentlichung.
