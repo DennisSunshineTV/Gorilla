@@ -1,6 +1,6 @@
 # GORILLA – Projekt- und Entwicklungsplan
 
-**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Schritt 0.1 (Fundament) · Schritt 0.2 (Testwald und Admin-Grundlage) – wartet auf deinen Test
+**Stand:** 8. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Schritte 0.1 bis 0.3: Fundament, Testwald mit Admin-Grundlage, Klang) · **Als Nächstes:** Phase 1 (Spieler)
 
 > **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
 
@@ -100,7 +100,7 @@ Gorilla/                       C:\Users\windo\Documents\React\Gorilla\Gorilla
 ├── vite.config.js             relative Pfade wie bei Abyssal
 ├── README.md                  Steuerung, Inhalt, Technik
 ├── Docs/                      dieser Plan
-├── scripts/                   screenshot.mjs (Test-Screenshots), ab 0.3 inline-build.mjs (Einzeldatei-Build)
+├── scripts/                   screenshot.mjs (Test-Screenshots), inline-build.mjs (Einzeldatei-Build)
 ├── public/api/                (optional) PHP für das Registrierungs-Log wie bei Abyssal
 └── src/
     ├── main.js                Einstieg, Fehleranzeige
@@ -330,7 +330,7 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
   - Tasten: F3 Debug-Anzeige, F4 Grafikstufe.
   - Screenshot-Werkzeug für meine Prüfungen.
   - Erster Commit nach deinem OK.
-- **0.2** *(umgesetzt, wartet auf deinen Test)* Testwald und Grundlage des Admin-Bereichs:
+- **0.2** *(fertig)* Testwald und Grundlage des Admin-Bereichs:
   - Dichter Nachtwald aus Code: Fichten (zwei Formen), Kiefern und tote Bäume, je in einer genauen Form für die Nähe und einer einfachen für die Ferne.
   - Lichtung am Startpunkt, die sich zum Mond hin zu einer Wiese öffnet; dichte und lichte Waldstellen, keine Bäume an steilen Hängen.
   - Felsen, Farne und Gras rund um die Kamera.
@@ -338,7 +338,12 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
   - Bäume hinter dem Nebel werden nicht gezeichnet.
   - Liste der Stämme und großen Felsen für Zusammenstöße ab Phase 1.
   - Admin-Bereich (F2), nur in der Entwicklungsversion: Flugmodus, „Zurück zum Start“, Regler für Nebel und Wind.
-- **0.3** Klang-Engine (Web Audio) mit Wind, der zu den Böen passt; Lautstärke-Einstellungen; Einzeldatei-Build.
+- **0.3** *(fertig)* Klang und Einzeldatei-Build:
+  - Klang-Engine (Web Audio): startet mit dem ersten Klick oder Tastendruck, Kanäle mit eigener Lautstärke, Begrenzer gegen Übersteuern, Rauschen aus Code; im Hintergrund-Tab pausiert sie.
+  - Wind aus drei Schichten (Baumkronen, Heulen, Rascheln), gesteuert von denselben Böen wie die Bäume; er kommt hörbar aus seiner Richtung, über den Wipfeln heult er mehr.
+  - Lautstärke „Gesamt“ und „Umgebung“ werden gespeichert; Taste M schaltet den Ton aus und an; Regler vorerst im Admin-Bereich, das Einstellungsmenü folgt in 6.1.
+  - Debug-Anzeige zeigt den Ton-Zustand mit Pegel.
+  - `npm run build:single` erzeugt `dist-single/index.html` – das ganze Spiel in einer Datei, läuft auch per Doppelklick.
 
 *Ergebnis:* `npm run dev` zeigt ein dunkles Waldstück, in dem du dich umsehen kannst.
 
@@ -395,7 +400,7 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
 
 ### Phase 7 – Sound und Atmosphäre
 
-Erste Geräusche gibt es ab Phase 1.
+Den Wind gibt es seit Schritt 0.3, Schritte und andere Geräusche des Spielers ab Phase 1.
 
 - **7.1** Klangwelt per Web Audio: Wind, Regen, Gewitter, Vögel, die verstummen, wenn der Gorilla nahe ist, schwere Schritte, knackende Äste, Brüllen; Dämpfung durch Wände.
 - **7.2** Musik, die sich nach der Bedrohung richtet.
@@ -418,14 +423,15 @@ Leistung, Grafikstufen, Tests in Chrome, Edge und Firefox, Fehlerbehebung. Verö
 
 ## 11. Arbeitsablauf pro Schritt
 
+Seit dem 8.12.2026 arbeite ich die Schritte auf deinen Wunsch nacheinander ohne Rückfrage ab:
+
 1. Ich analysiere den aktuellen Stand.
-2. Ich nenne die Dateien, die ich anlegen oder ändern will, und was ich umsetze.
-3. Du gibst frei.
-4. Ich setze nur diesen Schritt um.
-5. Ich baue mit `npm run build`, prüfe die Konsole und mache Screenshots im automatisierten Browser.
-6. Ich erkläre dir, wie du das Ergebnis testest.
-7. Du testest und gibst Rückmeldung, gern mit Screenshot.
-8. Nach deinem OK committe ich.
+2. Ich setze den nächsten Schritt um.
+3. Ich baue mit `npm run build`, prüfe die Konsole und mache Screenshots und Tests im automatisierten Browser.
+4. Ich committe den geprüften Schritt lokal („Schritt X.Y: …“). Auf GitHub hochladen machst du.
+5. Ich berichte kurz, was neu ist und wie du es testest.
+
+Deine Rückmeldungen arbeite ich jederzeit ein, auch rückwirkend. Wo du sonst entschieden hättest, wähle ich eine sinnvolle Lösung und halte sie in Abschnitt 13 fest. Anhalten muss ich nur, wenn etwas ohne dich nicht geht, z. B. Zugangsdaten für einen Server.
 
 **Regeln:** Keine funktionierenden Dateien ohne Rückfrage löschen. Keine erfundenen Funktionen – Three.js-Funktionen prüfe ich in der installierten Version. Was nicht geht, erkläre ich und schlage eine Lösung vor. Abyssal ändere ich nie. Es dient als Vorbild, und ich übernehme höchstens einzelne passende Teile.
 
@@ -457,5 +463,6 @@ Leistung, Grafikstufen, Tests in Chrome, Edge und Firefox, Fehlerbehebung. Verö
 - **Neuanfang:** Die React-Vorlage wurde gelöscht und durch das eigene Fundament ersetzt (Schritt 0.1).
 - **Konten:** Gespielt wird nur mit Konto, wie bei Abyssal (Phase 6.2).
 - **Spielkonzept:** Abschnitt 3 gilt als Richtschnur.
+- **Arbeitsweise:** Nach Schritt 0.2 hast du entschieden, dass ich ohne Rückfrage bis zum Projektende weiterarbeite (Abschnitt 11).
 
 **Später zu klären:** Technik für den Multiplayer, Story und Setting, Adresse der Veröffentlichung.

@@ -2,7 +2,7 @@
 
 /** Bedienhinweise; F2 erscheint nur, wenn es den Admin-Bereich gibt (Entwicklungsversion). */
 function createHints(admin) {
-  const keys = `${admin ? '<kbd>F2</kbd> Admin · ' : ''}<kbd>F3</kbd> Debug-Anzeige · <kbd>F4</kbd> Grafikstufe`;
+  const keys = `${admin ? '<kbd>F2</kbd> Admin · ' : ''}<kbd>F3</kbd> Debug-Anzeige · <kbd>F4</kbd> Grafikstufe · <kbd>M</kbd> Ton`;
   return {
     click:
       '<b>Klicke ins Bild</b>, um dich mit der Maus umzusehen.<br>' +
@@ -17,6 +17,14 @@ const COMPASS = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
 
 // Zahl mit deutschem Dezimalkomma
 const num = (value, digits = 0) => value.toFixed(digits).replace('.', ',');
+
+/** Zustand des Tons mit Pegel am Ausgang (dB: 0 = Höchstwert, −20 = deutlich leiser). */
+function soundText(audio) {
+  const status = audio.status;
+  if (status !== 'läuft') return status;
+  const db = audio.levelDb();
+  return `läuft · Pegel ${Number.isFinite(db) ? `${num(db)} dB` : 'still'}`;
+}
 
 function box(className) {
   const el = document.createElement('div');
@@ -92,12 +100,13 @@ export class Overlay {
     const f = s.forest;
     const heading = Math.round(s.heading) % 360;
     return [
-      'GORILLA · Schritt 0.2',
+      'GORILLA · Schritt 0.3',
       `FPS       ${num(this.fps)} (${num(this.frameMs, 1)} ms)`,
       `Grafik    ${s.quality} · ${num(s.pixelRatio, 2)}× · ${s.renderWidth}×${s.renderHeight}`,
       `Zeichnen  ${s.calls} Aufrufe · ${num(s.triangles / 1000, 1)} Tsd. Dreiecke`,
       `Wald      ${f.near} Bäume nah · ${f.far} fern · ${f.ground} Pflanzen`,
       `Wind      ${num(s.wind * 100)} %`,
+      `Ton       ${soundText(s.sound)}`,
       `Position  ${num(p.x, 1)} / ${num(p.y, 1)} / ${num(p.z, 1)}`,
       `Blick     ${heading}° ${COMPASS[Math.round(heading / 45) % 8]} · Neigung ${num(s.pitch)}°`,
       `Modus     ${s.flying ? 'Flugmodus' : 'Stehen'}`,

@@ -16,6 +16,9 @@ const SCHEMA = {
   invertY: { value: false, check: isBool },
   fov: { value: 75, check: inRange(50, 100) },
   showDebug: { value: false, check: isBool },
+  volumeMaster: { value: 0.8, check: inRange(0, 1) }, // Gesamtlautstärke
+  volumeAmbience: { value: 1, check: inRange(0, 1) }, // Umgebung: Wind, später Regen und Tiere
+  muted: { value: false, check: isBool }, // Ton aus (Taste M)
 };
 
 export class Settings {

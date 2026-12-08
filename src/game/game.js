@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { GameRenderer, QUALITY, QUALITY_ORDER } from '../core/renderer.js';
 import { Input } from '../core/input.js';
 import { Settings } from '../core/settings.js';
+import { AudioEngine } from '../core/audio.js';
 import { clamp, damp } from '../core/math.js';
 import { Sky } from '../world/sky.js';
 import { Terrain } from '../world/terrain.js';
 import { Wind } from '../world/wind.js';
+import { WindSound } from '../world/windsound.js';
 import { Forest } from '../world/forest.js';
 import { Overlay } from '../ui/overlay.js';
 
@@ -65,6 +67,7 @@ export class Game {
 
     await step(0.05, 'Einstellungen werden geladen …');
     this.settings = new Settings();
+    this.audio = new AudioEngine(this.settings); // der Ton startet erst mit dem ersten Klick oder Tastendruck
 
     this.scene = new THREE.Scene();
     const horizon = new THREE.Color(NIGHT.horizon);
@@ -83,7 +86,8 @@ export class Game {
 
     await step(0.45, 'Der Wald wächst …');
     this.wind = new Wind();
-    this.forest = new Forest({ terrain: this.terrain, wind: this.wind, seed: WORLD_SEED, opening: MEADOW_DIRECTION });
+    this.windSound = new WindSound(this.audio, this.wind);
+    this.forest =new Forest({ terrain: this.terrain, wind: this.wind, seed: WORLD_SEED, opening: MEADOW_DIRECTION });
     this.scene.add(this.forest.group);
 
     await step(0.65, 'Mond und Sterne gehen auf …');
@@ -133,6 +137,7 @@ export class Game {
     if (input.pressed('F2') && this.admin) this.admin.toggle();
     if (input.pressed('F3')) settings.set('showDebug', !settings.get('showDebug'));
     if (input.pressed('F4')) this.cycleQuality();
+    if (input.pressed('KeyM')) this.toggleSound();
 
     const speed = LOOK_SPEED * settings.get('mouseSensitivity');
     const invert = settings.get('invertY') ? -1 : 1;
@@ -143,6 +148,8 @@ export class Game {
     this.move(dt);
     this.updateView();
     this.forest.update(this.camera.position, this.scene.fog.density);
+    const p = this.camera.position;
+    this.windSound.update(dt, this.yaw, p.y - this.terrain.heightAt(p.x, p.z));
 
     this.fade = this.fade < 0.002 ? 0 : damp(this.fade, 0, FADE_IN_SPEED, dt);
     this.gfx.setFade(this.fade);
@@ -219,9 +226,17 @@ export class Game {
     this.overlay.toast(`Grafikstufe: ${QUALITY[next].label}`);
   }
 
+  toggleSound() {
+    const muted = !this.settings.get('muted');
+    this.settings.set('muted', muted);
+    this.overlay.toast(muted ? 'Ton aus' : 'Ton an');
+  }
+
   onSettingChanged(key, value) {
     if (key === 'quality') {
       this.applyQuality(value);
+    } else if (key === 'muted' || key.startsWith('volume')) {
+      this.audio.applyVolumes();
     } else if (key === 'showDebug') {
       this.overlay.setDebugVisible(value);
     } else if (key === 'fov') {
@@ -250,6 +265,7 @@ export class Game {
       renderHeight: Math.floor(this.gfx.height * this.gfx.pixelRatio),
       forest: this.forest.stats,
       wind: this.wind.strength,
+      sound: this.audio, // Zustand und Pegel liest die Debug-Anzeige nur, wenn sie sichtbar ist
       flying: Boolean(this.flyCam),
       position: this.camera.position,
       heading: (((-THREE.MathUtils.radToDeg(this.yaw)) % 360) + 360) % 360, // im Uhrzeigersinn ab Norden

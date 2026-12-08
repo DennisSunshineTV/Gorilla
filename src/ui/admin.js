@@ -28,7 +28,16 @@ export class AdminPanel {
         <span class="row">Wind <span data-id="windValue"></span></span>
         <input type="range" data-id="wind" min="0" max="1" step="0.01">
       </label>
-      <p class="note">Klicke ins Bild, um dich wieder umzusehen.</p>`;
+      <h3>Lautstärke <small>wird gespeichert</small></h3>
+      <label>
+        <span class="row">Gesamt <span data-id="masterValue"></span></span>
+        <input type="range" data-id="master" min="0" max="1" step="0.01">
+      </label>
+      <label>
+        <span class="row">Umgebung (Wind) <span data-id="ambienceValue"></span></span>
+        <input type="range" data-id="ambience" min="0" max="1" step="0.01">
+      </label>
+      <p class="note"><kbd>M</kbd> schaltet den Ton aus und an. Klicke ins Bild, um dich wieder umzusehen.</p>`;
     root.append(this.el);
 
     const $ = (id) => this.el.querySelector(`[data-id="${id}"]`);
@@ -37,6 +46,10 @@ export class AdminPanel {
     this.fogValue = $('fogValue');
     this.wind = $('wind');
     this.windValue = $('windValue');
+    this.volumes = [
+      { input: $('master'), value: $('masterValue'), key: 'volumeMaster' },
+      { input: $('ambience'), value: $('ambienceValue'), key: 'volumeAmbience' },
+    ];
 
     $('close').addEventListener('click', () => this.setVisible(false));
     this.fly.addEventListener('change', () => {
@@ -57,6 +70,12 @@ export class AdminPanel {
       game.wind.base = Number(this.wind.value);
       this.showValues();
     });
+    for (const volume of this.volumes) {
+      volume.input.addEventListener('input', () => {
+        game.settings.set(volume.key, Number(volume.input.value)); // die Einstellung regelt den Ton nach
+        this.showValues();
+      });
+    }
   }
 
   /** F2: öffnet den Bereich. Ist er schon offen, die Maus aber im Spiel, wird nur die Maus frei – sonst schließt er. */
@@ -73,6 +92,7 @@ export class AdminPanel {
       this.fly.checked = Boolean(this.game.flyCam);
       this.fog.value = String(this.game.scene.fog.density);
       this.wind.value = String(this.game.wind.base);
+      for (const volume of this.volumes) volume.input.value = String(this.game.settings.get(volume.key));
       this.showValues();
     } else if (this.el.contains(document.activeElement)) {
       document.activeElement.blur();
@@ -84,5 +104,6 @@ export class AdminPanel {
     const sight = 2 / this.game.scene.fog.density;
     this.fogValue.textContent = `Sicht ca. ${Math.round(sight / 5) * 5} m`;
     this.windValue.textContent = `${num(this.game.wind.base * 100)} %`;
+    for (const volume of this.volumes) volume.value.textContent = `${num(this.game.settings.get(volume.key) * 100)} %`;
   }
 }

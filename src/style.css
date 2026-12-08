@@ -108,6 +108,18 @@ kbd {
 .admin header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .admin h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; }
 .admin h2 small { margin-left: 6px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 0.55; }
+.admin h3 {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.admin h3 small { margin-left: 4px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: 0.55; }
+.admin h3 kbd { font-size: 10px; }
 .admin label { display: block; margin-top: 12px; cursor: pointer; }
 .admin label.check { display: flex; align-items: center; gap: 8px; color: #fff; }
 .admin .row { display: flex; justify-content: space-between; }

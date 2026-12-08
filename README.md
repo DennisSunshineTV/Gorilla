@@ -4,7 +4,7 @@ Ein 3D-Survival-Horror-Spiel im Browser: Du bist allein in einem dunklen Wald �
 
 Gebaut wie Abyssal: reines JavaScript mit [Three.js](https://threejs.org/) und [Vite](https://vite.dev/), ohne Spiel-Engine. Modelle, Texturen, Geräusche und Musik entstehen aus Code – es gibt keine Bild-, Modell- oder Audiodateien.
 
-> **Stand:** Schritt 0.2 (Testwald) – ein nächtlicher Wald zum Umsehen, in der Entwicklungsversion mit Admin-Bereich und Flugmodus. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
+> **Stand:** Phase 0 fertig (Schritt 0.3) – ein nächtlicher Wald mit Wind zum Umsehen und Zuhören, in der Entwicklungsversion mit Admin-Bereich und Flugmodus. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
 
 ## Starten
 
@@ -15,9 +15,10 @@ npm install        # einmalig: Pakete installieren
 npm run dev        # Entwicklungsserver starten, dann http://localhost:5173 öffnen
 npm run build      # fertige Version in den Ordner dist/ bauen
 npm run preview    # gebaute Version unter http://localhost:4173 ansehen
+npm run build:single  # das ganze Spiel als eine Datei: dist-single/index.html
 ```
 
-## Steuerung (Schritt 0.2)
+## Steuerung (Schritt 0.3)
 
 | Eingabe | Funktion |
 |---|---|
@@ -26,8 +27,11 @@ npm run preview    # gebaute Version unter http://localhost:4173 ansehen
 | F2 | Admin-Bereich öffnen und schließen – nur in der Entwicklungsversion (`npm run dev`) |
 | F3 | Debug-Anzeige: Bildrate, Grafikstufe, Bäume und Pflanzen, Wind, Position, Blickrichtung |
 | F4 | Grafikstufe wechseln: Niedrig → Mittel → Hoch → Ultra (wird gespeichert) |
+| M | Ton aus und wieder an (wird gespeichert) |
 
 Lässt der Browser das Einfangen der Maus nicht zu, siehst du dich ersatzweise mit gedrückter linker Maustaste um.
+
+Der Ton startet mit dem ersten Klick oder Tastendruck – vorher lassen Browser keinen Ton zu. Im Hintergrund-Tab verstummt er. Zu hören ist der Wind: Er schwillt mit den Böen an, die du an den Bäumen siehst, und kommt aus seiner Richtung.
 
 Zum Testen lässt sich eine Grafikstufe auch über die Adresse wählen, ohne sie zu speichern, z. B. `http://localhost:5173/?quality=hoch`.
 
@@ -41,6 +45,7 @@ Werkzeuge zum Ansehen und Einstellen der Welt. Die veröffentlichte Fassung (`np
 | Zurück zum Start | Kamera auf den Startpunkt in der Lichtung, Blick zum Mond |
 | Nebel | Nebeldichte; daneben steht, wie weit man ungefähr sieht. Der Wald zeichnet nur, was nicht im Nebel verschwindet. |
 | Wind | Grundstärke des Windes; die Böen kommen von selbst dazu |
+| Lautstärke | Gesamt und Umgebung (Wind); wird gespeichert. Ein Einstellungsmenü für alle folgt mit dem Hauptmenü. |
 
 Öffnen gibt die Maus frei. Klicke danach ins Bild, um dich wieder umzusehen (der Bereich bleibt offen). Drückst du dann <kbd>F2</kbd>, wird zuerst nur die Maus frei; ein weiteres <kbd>F2</kbd> schließt den Bereich.
 
@@ -51,13 +56,14 @@ index.html             Canvas, Ebene für Einblendungen, Ladebildschirm
 vite.config.js         relative Pfade – der Build läuft auf jedem Webspace
 scripts/
   screenshot.mjs       Test-Screenshot der gebauten Version (nur Entwicklung)
+  inline-build.mjs     setzt den Build zu einer einzigen HTML-Datei zusammen
 src/
   main.js              Start und Fehleranzeige
   style.css            Gestaltung der Einblendungen
   core/                Renderer mit Bildeffekten und Grafikstufen, Eingabe, Einstellungen,
-                       Browser-Speicher, Mathe und Rauschen, Texturen aus Code
-  world/               Gelände, Nachthimmel, Wind, Baummodelle, Wald (Verteilung von
-                       Bäumen, Felsen, Farnen und Gras, Nah- und Fernform)
+                       Browser-Speicher, Mathe und Rauschen, Texturen aus Code, Klang-Engine
+  world/               Gelände, Nachthimmel, Wind mit Windgeräusch, Baummodelle, Wald (Verteilung
+                       von Bäumen, Felsen, Farnen und Gras, Nah- und Fernform)
   game/                Spielablauf, Flugmodus (nur Entwicklung)
   ui/                  Einblendungen (Bedienhinweis, Meldungen, Debug-Anzeige),
                        Admin-Bereich (nur Entwicklung)
@@ -66,6 +72,8 @@ src/
 ## Veröffentlichen
 
 `npm run build` erzeugt den Ordner `dist/`. Sein Inhalt läuft auf jedem Webspace, auch in einem Unterordner.
+
+`npm run build:single` erzeugt zusätzlich `dist-single/index.html`: das ganze Spiel in einer einzigen Datei. Sie läuft auch ohne Server per Doppelklick und lässt sich einzeln hochladen oder weitergeben.
 
 ## Test-Screenshot (Entwicklung)
 
