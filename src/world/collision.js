@@ -66,6 +66,44 @@ export class CollisionWorld {
     }
     return touched;
   }
+
+  /**
+   * Prüft die Strecke (x0, z0) → (x1, z1) von oben gesehen gegen alle Kreise. Gibt den Anteil der Strecke
+   * bis zum ersten Treffer zurück: 0 … 1, wobei 1 frei heißt. skip(kreis) = true lässt einen Kreis aus,
+   * z. B. das angeschaute Ziel selbst. Für Sichtlinien: Interaktion, Taschenlampe, später der Gorilla.
+   */
+  raycast(x0, z0, x1, z1, skip = null) {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len2 = dx * dx + dz * dz;
+    // Eine Zelle Rand: Kein Hindernis ist größer als eine Zelle.
+    const cx0 = Math.floor(Math.min(x0, x1) / CELL) - 1;
+    const cx1 = Math.floor(Math.max(x0, x1) / CELL) + 1;
+    const cz0 = Math.floor(Math.min(z0, z1) / CELL) - 1;
+    const cz1 = Math.floor(Math.max(z0, z1) / CELL) + 1;
+    let best = 1;
+    for (let cz = cz0; cz <= cz1; cz++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const list = this.cells.get(cellKey(cx, cz));
+        if (!list) continue;
+        for (const circle of list) {
+          if (skip?.(circle)) continue;
+          const fx = x0 - circle.x;
+          const fz = z0 - circle.z;
+          const c = fx * fx + fz * fz - circle.r * circle.r;
+          if (c <= 0) return 0; // der Start liegt schon im Hindernis
+          if (len2 === 0) continue;
+          const b = fx * dx + fz * dz;
+          if (b >= 0) continue; // die Strecke führt vom Kreis weg
+          const disc = b * b - len2 * c;
+          if (disc < 0) continue;
+          const t = (-b - Math.sqrt(disc)) / len2;
+          if (t < best) best = t;
+        }
+      }
+    }
+    return best;
+  }
 }
 
 // Zellen als Zahl statt Text: schneller und ohne Speichermüll. Reicht für ±32.000 Zellen je Achse.

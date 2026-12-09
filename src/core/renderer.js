@@ -147,8 +147,10 @@ export class GameRenderer {
 
     this.renderer.shadowMap.enabled = q.shadows;
     this.scene.traverse((obj) => {
-      if (obj.isLight && obj.shadow && obj.shadow.mapSize.x !== q.shadowSize) {
-        obj.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+      // userData.shadowScale verkleinert die Schattenauflösung einzelner Lichter, z. B. der Taschenlampe.
+      const size = Math.round(q.shadowSize * (obj.userData.shadowScale ?? 1));
+      if (obj.isLight && obj.shadow && obj.shadow.mapSize.x !== size) {
+        obj.shadow.mapSize.set(size, size);
         obj.shadow.map?.dispose();
         obj.shadow.map = null; // wird beim nächsten Bild in der neuen Größe angelegt
       }
