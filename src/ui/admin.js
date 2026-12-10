@@ -5,7 +5,7 @@ import { DIFFICULTY } from '../data/difficulty.js';
 import { AiView } from './aiview.js';
 import { NoiseView } from './noiseview.js';
 
-const STATES = { calm: 'Ruhig', alert: 'Wachsam', search: 'Suchend', hunt: 'Jagend' };
+const STATES = { calm: 'Ruhig', alert: 'Wachsam', search: 'Suchend', hunt: 'Jagend', attack: 'Angreifend' };
 
 // Zahl mit deutschem Dezimalkomma
 const num = (value, digits = 0) => value.toFixed(digits).replace('.', ',');
@@ -71,13 +71,16 @@ export class AdminPanel {
         <button type="button" data-state="search">${STATES.search}</button>
         <button type="button" data-state="hunt">${STATES.hunt}</button>
       </div>
+      <button type="button" data-state="attack">${STATES.attack}</button>
       <p class="note">Wachsam und Suchend tun, als hätte er dort etwas gehört, wo du stehst; Jagend, als
-        hätte er dich gerade erkannt (nur zu Fuß).</p>
+        hätte er dich gerade erkannt. Angreifend schlägt sofort zu (bis 2,5 m) oder springt (bis 10 m, ab
+        „Normal“) – sonst jagt er (beides nur zu Fuß).</p>
       <label>
         <span class="row">Schwierigkeit <span data-id="difficultyValue"></span></span>
         <select data-id="difficulty">${Object.entries(DIFFICULTY).map(([key, d]) => `<option value="${key}">${d.label}</option>`).join('')}</select>
       </label>
-      <p class="note">Ändert Sicht- und Hörweite, Reaktionszeit und wie lange er dich verfolgt.</p>
+      <p class="note">Ändert Sicht- und Hörweite, Reaktionszeit, wie lange er dich verfolgt, und den Schaden
+        seiner Angriffe. Anspringen gibt es ab „Normal“.</p>
       <h3>Geräusche</h3>
       <label class="check"><input type="checkbox" data-id="noiseRings"> Als Ringe zeigen</label>
       <label class="check"><input type="checkbox" data-id="silent"> Spieler unhörbar</label>
@@ -228,7 +231,8 @@ export class AdminPanel {
         const state = button.dataset.state;
         const p = game.player.position;
         const ok = game.gorilla.brain.force(state, { x: p.x, z: p.z });
-        game.overlay.toast(ok ? `Gorilla: ${STATES[state]}` : 'Jagend geht nur zu Fuß (nicht im Flugmodus)');
+        const shown = ok ? STATES[game.gorilla.brain.state] : null;
+        game.overlay.toast(ok ? `Gorilla: ${shown}` : `${STATES[state]} geht nur zu Fuß (nicht im Flugmodus)`);
       });
     }
     this.difficulty.addEventListener('change', () => {

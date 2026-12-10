@@ -1,11 +1,13 @@
 // Der Gorilla in der Welt: folgt dem Weg aus der Wegfindung – gemächlich, suchend, schleichend oder im
 // Galopp –, dreht sich schwerfällig, gleitet an Stämmen entlang und setzt sich. Jeder Schritt ist zu hören –
 // als Klang und als Geräusch (Quelle „gorilla“) – und lässt in seiner Nähe die Kamera wackeln; rennend
-// lauter, schleichend leiser. Er grunzt, brüllt und keucht. Was er wahrnimmt, bestimmt senses.js, was er
-// tut, brain.js; wie er aussieht und sich bewegt, model.js; wie er klingt, sounds.js.
+// lauter, schleichend leiser. Er grunzt, brüllt und keucht. Er greift an: holt aus und schlägt mit der
+// Faust zu oder springt dich an (data/gorilla.js, ATTACKS). Ob er trifft, entscheidet, was seine Faust
+// bzw. seine Brust im Treffer-Fenster wirklich berührt (onStrike). Was er wahrnimmt, bestimmt senses.js,
+// was er tut, brain.js; wie er aussieht und sich bewegt, model.js; wie er klingt, sounds.js.
 import * as THREE from 'three';
 import { clamp, damp, lerp, smoothstep } from '../core/math.js';
-import { GORILLA, GORILLA_NOISE } from '../data/gorilla.js';
+import { ATTACKS, GORILLA, GORILLA_NOISE } from '../data/gorilla.js';
 import { SURFACES } from '../data/surfaces.js';
 import { GorillaBrain } from './brain.js';
 import { GorillaModel } from './model.js';
@@ -33,8 +35,12 @@ const LOOK_HEIGHT = 1.4; // Blickziele liegen so hoch über dem Boden (Kopf eine
 const VOICE = { rumble: [10, 20], huff: [6, 12] }; // Abstände (s): Brummen beim Fressen und Ruhen, Schnauben beim Umschauen
 const HUFF_CHANCE = 0.6;
 const STEP_LOUDNESS = { run: 0.6, quiet: 0.55 }; // Schritte im Galopp bis zu 60 % lauter, beim Anschleichen leiser
+const CHEST = { ahead: 1.0, height: 1.0 }; // so weit vor der Körpermitte und so hoch liegt seine Brust – damit trifft der Sprung
+const SHOULDERS = 0.9; // von hier aus (so weit vor der Körpermitte) prüft er, ob ein Stamm zwischen ihm und dir steht
+const LAND_SHAKE = 1.8; // so stark bebt die Sicht bei der Landung nach dem Sprung (1 = ein Fußtritt im Gehen)
 
 const _center = new THREE.Vector3();
+const _point = new THREE.Vector3();
 
 /** Winkel auf −π … π. */
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -78,7 +84,11 @@ export class Gorilla {
     this.replans = 0;
     this.voiceTimer = 3;
     this.onStep = null; // (stärke, punkt) => {} bei jedem Auftreten – für das Kamerawackeln (1 = Fuß im Gehen)
-    this.motion = { position: this.position, heading: 0, speed: 0, turnRate: 0, sit: 0, gesture: null, lookAt: null };
+    // (angriff, punkt, von, stoß) => true, wenn er dich getroffen hat: punkt (Faust oder Brust) und von
+    // (seine Schultern, für Stämme dazwischen) in der Welt, stoß { x, z } die Richtung, in die es dich wirft.
+    this.onStrike = null;
+    this.strike = null; // laufender oder zuletzt beendeter Angriff, siehe attack()
+    this.motion = { position: this.position, heading: 0, speed: 0, turnRate: 0, sit: 0, gesture: null, lookAt: null, attack: null };
 
     this.model = new GorillaModel({ terrain, seed });
     this.model.onFootfall = (limb, at) => this.onFootfall(limb, at);
@@ -136,6 +146,7 @@ export class Gorilla {
     this.quiet = false;
     this.face = null;
     this.lookTarget = null;
+    this.strike = null;
     this.model.reset(this.position, heading);
   }
 
@@ -213,7 +224,8 @@ export class Gorilla {
     if (this.frozen) return;
     this.senses.update(dt, target, this.brain.state);
     this.brain.update(dt);
-    this.steer(dt);
+    this.updateStrike(dt);
+    if (this.strike?.phase !== 'flight') this.steer(dt);
     this.updateSit(dt);
     const m = this.motion;
     m.heading = this.heading;
@@ -222,9 +234,154 @@ export class Gorilla {
     m.sit = this.sit;
     m.gesture = this.gesture;
     m.lookAt = this.lookTarget;
+    m.attack = this.strike && !this.strike.done ? this.strike : null;
     this.model.update(dt, m);
     this.updateVoice(dt);
     this.sounds.update(_center.set(this.position.x, this.position.y + CENTER_HEIGHT, this.position.z), listener);
+  }
+
+  // --- Angriffe ------------------------------------------------------------------------------
+
+  /**
+   * Beginnt einen Angriff (kind: 'swipe' oder 'lunge', siehe ATTACKS) auf den Punkt (x, z): Er bleibt
+   * stehen, dreht sich dorthin und bellt – dann schlägt er zu bzw. springt. Wie es lief, steht danach in
+   * strike: { kind, def, phase ('windup' → 'flight' beim Sprung → 'active' → 'recover'), t, hit, done,
+   * aborted (Sprungbahn beim Absprung versperrt) }.
+   */
+  attack(kind, x, z) {
+    const def = ATTACKS[kind];
+    this.stop();
+    this.hold = false;
+    this.quiet = false;
+    this.setGesture('alert');
+    this.strike = { kind, def, phase: 'windup', t: 0, hit: false, done: false, aborted: false, aim: { x, z }, from: null, to: null, duration: 0, lift: 0 };
+    this.aimAttack(x, z);
+    this.sounds.bark();
+    this.noise.emit(this.position, GORILLA_NOISE.bark, 'Gorilla: Bellen', 'gorilla');
+  }
+
+  /** Während des Ausholens: neues Ziel (x, z) – er dreht sich mit, solange er nicht abgesprungen ist. */
+  aimAttack(x, z) {
+    const a = this.strike;
+    if (!a || a.phase !== 'windup') return;
+    a.aim.x = x;
+    a.aim.z = z;
+    this.faceTo(x, z);
+    this.lookAt(x, z);
+  }
+
+  /**
+   * Wohin er springen würde, um dich an (x, z) zu treffen: knapp davor, damit seine Brust auf dir landet.
+   * null, wenn die Sprungbahn nicht frei ist (Stämme, Felsen, zu steiles Gelände) oder du zu nah bist.
+   */
+  leapTarget(x, z) {
+    const def = ATTACKS.lunge;
+    const p = this.position;
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < 1e-3) return null;
+    const lx = x - ((x - p.x) / d) * def.short;
+    const lz = z - ((z - p.z) / d) * def.short;
+    if (d - def.short < 1.5) return null;
+    if (Math.abs(this.terrain.heightAt(lx, lz) - p.y) > def.slope) return null;
+    if (!this.nav.isFree(lx, lz) || !this.nav.lineFree(p.x, p.z, lx, lz)) return null;
+    return { x: lx, z: lz };
+  }
+
+  updateStrike(dt) {
+    const a = this.strike;
+    if (!a || a.done) return;
+    const def = a.def;
+    a.t += dt;
+    switch (a.phase) {
+      case 'windup':
+        if (a.t < def.windup) break;
+        a.t = 0;
+        if (a.kind === 'lunge') this.launch(a);
+        else {
+          a.phase = 'active';
+          this.sounds.swoosh();
+        }
+        break;
+      case 'flight': {
+        const k = Math.min(1, a.t / a.duration);
+        const p = this.position;
+        p.x = lerp(a.from.x, a.to.x, k);
+        p.z = lerp(a.from.z, a.to.z, k);
+        this.collision.resolveCircle(p, GORILLA.radius);
+        p.y = this.terrain.heightAt(p.x, p.z);
+        a.lift = 4 * def.height * k * (1 - k);
+        this.checkHit(a);
+        if (k >= 1) this.landLeap(a);
+        break;
+      }
+      case 'active':
+        this.checkHit(a);
+        if (a.t >= def.active) {
+          a.phase = 'recover';
+          a.t = 0;
+        }
+        break;
+      case 'recover':
+        if (a.t >= def.recover) a.done = true;
+        break;
+    }
+  }
+
+  /** Absprung: Die Bahn wird noch einmal geprüft – ist sie inzwischen versperrt, bleibt er stehen. */
+  launch(a) {
+    const to = this.leapTarget(a.aim.x, a.aim.z);
+    if (!to) {
+      a.aborted = true;
+      a.phase = 'recover';
+      a.t = a.def.recover * 0.5; // kurz verdutzt
+      return;
+    }
+    a.phase = 'flight';
+    a.from = { x: this.position.x, z: this.position.z };
+    a.to = to;
+    a.duration = Math.max(0.3, Math.hypot(to.x - a.from.x, to.z - a.from.z) / a.def.speed);
+    this.heading = Math.atan2(to.x - a.from.x, to.z - a.from.z);
+    this.speed = 0;
+    this.turnRate = 0;
+    this.faceTo(null);
+    this.sounds.swoosh();
+  }
+
+  /** Landung: das ganze Gewicht auf einmal – laut, und in der Nähe bebt die Sicht. Kurz trifft er noch. */
+  landLeap(a) {
+    a.phase = 'active';
+    a.t = 0;
+    a.lift = 0;
+    const surface = this.terrain.surfaceAt(this.position.x, this.position.z);
+    this.sounds.land(surface);
+    this.noise.emit(this.position, GORILLA_NOISE.land * SURFACES[surface].loudness, `Gorilla: Landung auf ${SURFACES[surface].label}`, 'gorilla');
+    this.onStep?.(LAND_SHAKE, this.position);
+  }
+
+  /** Trifft er dich gerade? Faust (Schlag) bzw. Brust (Sprung) – höchstens einmal je Angriff. */
+  checkHit(a) {
+    if (a.hit || !this.onStrike) return;
+    const fx = Math.sin(this.heading);
+    const fz = Math.cos(this.heading);
+    let push;
+    if (a.kind === 'swipe') {
+      this.model.fistPoint(_point);
+      // Ein Haken von rechts nach links: Er wirft dich nach vorn und zu seiner Linken (+X ist links).
+      push = { x: fx * 0.75 + fz * 0.65, z: fz * 0.75 - fx * 0.65 };
+    } else {
+      _point.set(this.position.x + fx * CHEST.ahead, this.position.y + CHEST.height + this.strike.lift, this.position.z + fz * CHEST.ahead);
+      push = { x: fx, z: fz };
+    }
+    const from = { x: this.position.x + fx * SHOULDERS, z: this.position.z + fz * SHOULDERS };
+    if (this.onStrike(a.def, _point, from, push)) a.hit = true;
+  }
+
+  /** Bricht einen laufenden Angriff ab (Admin). */
+  cancelAttack() {
+    if (this.strike && !this.strike.done) {
+      this.strike.done = true;
+      this.strike.lift = 0;
+    }
   }
 
   // --- Bewegung -----------------------------------------------------------------------------

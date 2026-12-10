@@ -22,8 +22,9 @@ export const GORILLA = {
  * Wie weit seine Geräusche bei Windstille reichen (Meter); Wind verkürzt sie wie beim Spieler. Schritte
  * zusätzlich mal Untergrund – rennend lauter, schleichend leiser. Brummen: das zufriedene, tiefe Grollen
  * beim Fressen und Ruhen. Grunzen: seine Warnung, wenn er etwas bemerkt. Keuchen: sein Atem beim Rennen.
+ * Bellen: der kurze, scharfe Laut, wenn er zum Angriff ausholt. Landung: nach dem Sprung.
  */
-export const GORILLA_NOISE = { foot: 30, hand: 18, huff: 25, rumble: 35, sniff: 8, chew: 6, settle: 15, grunt: 40, roar: 120, pant: 20 };
+export const GORILLA_NOISE = { foot: 30, hand: 18, huff: 25, rumble: 35, sniff: 8, chew: 6, settle: 15, grunt: 40, roar: 120, pant: 20, bark: 70, land: 40 };
 
 // --- Wahrnehmung (Werte für „Normal“; data/difficulty.js ändert Reichweiten und Reaktionszeit) ---------
 
@@ -127,8 +128,61 @@ export const HUNT = {
   reach: 2.2, // so nah kommt er heran (m, Mitte zu Mitte)
   roarPause: 1.4, // bevor er losstürmt, brüllt er und steht so lange (s)
   roarEvery: 8, // höchstens so oft brüllt er (s)
-  standoff: [4, 6], // Bis Schritt 2.3 kann er nicht angreifen: Hat er dich gestellt, droht er so lange …
+  standoff: [4, 6], // Kommt er nicht an dich heran (du stehst zwischen Stämmen, wo er nicht durchpasst), droht er so lange …
   release: 30, // … und lässt dich danach so lange in Ruhe (s).
+  triumph: 2.5, // Hat er dich getötet, brüllt er und steht so lange über dir (s), dann zieht er ab.
+};
+
+/**
+ * Angriffe (Plan 9.6). Jeder läuft in drei Abschnitten ab: Ausholen (windup – zu sehen und zu hören, deine
+ * Chance auszuweichen), Treffer-Fenster (active – nur dann kann er treffen) und Erholen (recover). Getroffen
+ * wird nur, was seine Faust bzw. seine Brust in diesem Fenster wirklich berührt (radius, Meter), und nie
+ * durch einen Stamm oder Felsen hindurch.
+ *
+ * range: von … bis (m, Mitte zu Mitte) – so weit weg darfst du sein, wenn er sich entscheidet. angle: so weit
+ * (Bogenmaß) neben seiner Blickrichtung darfst du dabei stehen; beim Ausholen dreht er sich zu dir.
+ * damage: Schaden bei „Normal“ (data/difficulty.js ändert ihn). knock: so schnell (m/s) wirft dich der
+ * Treffer zurück, lift: so schnell nach oben. cooldown: frühestens nach so vielen Sekunden wieder.
+ * from: ab diesem Schwierigkeitsgrad. chance: so wahrscheinlich wählt er ihn bei jeder Gelegenheit.
+ * cause: steht auf dem Todesbildschirm.
+ */
+export const ATTACKS = {
+  swipe: {
+    label: 'Faustschlag',
+    range: [0, 2.5],
+    angle: 1.2,
+    windup: 0.45,
+    active: 0.16,
+    recover: 0.55,
+    radius: 0.5,
+    damage: 25,
+    knock: 5,
+    lift: 2.5,
+    cooldown: 0.4,
+    from: 'leicht',
+    chance: 1,
+    cause: 'Vom Gorilla erschlagen',
+  },
+  lunge: {
+    label: 'Anspringen',
+    range: [3.5, 10],
+    angle: 0.5,
+    windup: 0.5,
+    active: 0.18, // nach der Landung trifft er noch so lange – dazu kommt der ganze Flug
+    recover: 1.1, // nach der Landung: Er muss sich fangen – deine Chance zu fliehen
+    radius: 0.85,
+    damage: 40,
+    knock: 8,
+    lift: 3.5,
+    cooldown: 6,
+    from: 'normal',
+    chance: 0.35,
+    cause: 'Vom Gorilla angesprungen',
+    speed: 10, // so schnell fliegt er (m/s) …
+    height: 0.7, // … so hoch hebt er ab (m) …
+    short: 1.1, // … und landet so weit vor der Stelle, an der er dich erwartet (m) – mit der Brust auf dir
+    slope: 1.8, // höchstens so viel höher oder tiefer darf das Ziel liegen (m)
+  },
 };
 
 /**

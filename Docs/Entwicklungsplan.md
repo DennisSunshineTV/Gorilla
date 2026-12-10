@@ -1,6 +1,6 @@
 # GORILLA – Projekt- und Entwicklungsplan
 
-**Stand:** 10. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Phase 1 (Ego-Steuerung, Gesundheit und Ausdauer, Interaktion und Taschenlampe, Schritte und Geräusche) · 2.1 (Platzhalter-Gorilla, Wegfindung, Patrouille im Revier) · 2.2 (Wahrnehmung, Verdacht, Wachsam, Suchend, Jagend) · **Als Nächstes:** 2.3 Erste Angriffe
+**Stand:** 10. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Phase 1 (Ego-Steuerung, Gesundheit und Ausdauer, Interaktion und Taschenlampe, Schritte und Geräusche) · 2.1 (Platzhalter-Gorilla, Wegfindung, Patrouille im Revier) · 2.2 (Wahrnehmung, Verdacht, Wachsam, Suchend, Jagend) · 2.3 (Faustschlag, Anspringen, Tod durch den Gorilla) · **Als Nächstes:** 2.4 Verletzt, Rückzug und Spannungs-Regler
 
 > **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
 
@@ -416,7 +416,18 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
   - Debug-Anzeige: Zeile „KI“ mit Verdacht, Erkennen, Sehen, Hören und Schwierigkeit (nur Entwicklungsversion).
   - Admin: Die KI-Anzeige zeigt Blickfeld, Hörweite, Gehörtes, die letzte bekannte Stelle, Verstecke und Fußspuren. Dazu „Spieler unsichtbar“, „Zustand erzwingen“ und die Schwierigkeit. Jeder Zustandswechsel steht mit Grund in der Konsole.
   - Test: 69 Prüfungen im Browser (Sinne, Zustände, Jagd, Admin, Anzeige, Leistung). Das Ruhig-Verhalten ist unverändert (23 Prüfungen), dazu kommt ein Logiktest ohne Browser. Die KI braucht je Bild im Mittel 0,2 ms.
-- **2.3** Erste Angriffe (Faustschlag, Anspringen) mit Sichtlinienprüfung; Tod und Neustart des Spielers.
+- **2.3** *(fertig)* Erste Angriffe (Faustschlag, Anspringen) mit Sichtlinienprüfung; Tod und Neustart des Spielers.
+  - Neuer Zustand „Angreifend“. Jeder Angriff hat drei Abschnitte: Ausholen (zu sehen und zu hören – deine Chance auszuweichen), Treffer-Fenster und Erholen. Werte in `src/data/gorilla.js` (ATTACKS).
+  - Faustschlag (ab Leicht): bis 2,5 m und 1,2 rad neben seiner Blickrichtung. Er bellt, richtet sich auf und hebt die Faust (0,45 s), schlägt als Haken zu (Fenster 0,16 s), erholt sich 0,55 s. 25 Schaden, wirft dich 5 m/s zurück und 2,5 m/s hoch. Er holt schon aus, wenn sein Bremsweg ihn in Reichweite bringt.
+  - Anspringen (ab Normal): aus 3,5 bis 10 m, nur bei freier Sprungbahn (keine Stämme, Felsen, höchstens 1,8 m Höhenunterschied). Er duckt sich 0,5 s und fliegt mit 10 m/s bis 0,7 m hoch dorthin, wo du bei der Landung sein wirst – 1,1 m davor, damit die Brust auf dir landet. 40 Schaden. Danach braucht er 1,1 s, um sich zu fangen. Bei jeder Gelegenheit zu 35 %, höchstens alle 6 s, nie zweimal hintereinander. Aus dem Hinterhalt (Anschleichen, 8 m) springt er, wenn die Bahn frei ist.
+  - Zielen: In den ersten 60 % des Ausholens folgt er dir mit dem Blick, dann steht die Richtung fest. Wer nach dem Bellen zur Seite oder zurück weicht, wird verfehlt.
+  - Treffer: nur, wenn seine Faust bzw. seine Brust im Fenster deinen Körper wirklich berührt (eine Säule von den Füßen bis knapp über die Augen) und kein Stamm oder Felsen zwischen seinen Schultern und dir steht. Höchstens ein Treffer je Angriff. Im Flugmodus und tot trifft nichts.
+  - Schaden je Schwierigkeit: ×0,6/1/1,3/1,6 (Faust 15/25/32,5/40).
+  - Treffer: harter Ruck der Sicht; die Landung nach dem Sprung lässt die Sicht beben. Klang: Bellen beim Ausholen, sausende Faust, schwere Landung mit dem Untergrund.
+  - Tod: Der Todesbildschirm nennt die Ursache („Vom Gorilla erschlagen“ bzw. „angesprungen“). Er brüllt 2,5 s über dir und zieht dann ab. Neustart wie bisher: gesund am Start, er sitzt wieder im Nest.
+  - Drohen: Nur noch, wenn er nicht an dich herankommt (du stehst still zwischen Stämmen, wo er nicht durchpasst). Dann droht er 4–6 s und lässt dich 30 s in Ruhe.
+  - Admin: „Zustand erzwingen“ hat „Angreifend“ (Schlag bis 2,5 m, Sprung bis 10 m ab Normal, sonst Jagd). Anzeige und Konsole nennen Angriff, Abschnitt und Ergebnis („Faustschlag trifft“, „verfehlt“, „Sprungbahn versperrt“).
+  - Test: 42 Prüfungen im Browser (Abschnitte, Ausweichen, Treffer nur bei Berührung und nie durch Stämme, Schaden je Grad, Rückstoß, Sprung, Sprungbahn, Tod, Neustart, Jagd, Flucht, Hinterhalt, Admin, Anzeige). Wer sprintet, entkommt dem Schlag. Gorilla und Treffer brauchen während der Jagd je Bild im Mittel 0,06 ms.
 - **2.4** Verletzt, Rückzug und Spannungs-Regler (Schaden zunächst per Cheat).
 
 *Ergebnis:* Der Gorilla patrouilliert, bemerkt dich, sucht, jagt und greift an.
@@ -558,5 +569,11 @@ Deine Rückmeldungen arbeite ich jederzeit ein, auch rückwirkend. Wo du sonst e
 - **Taschenlampe (2.2):** Für die Lampe ist der Gorilla eine Fläche wie ein Stamm. Aus der Nähe leuchtet sie gedämpft, sonst wäre er aus 2 m nur ein weißer Fleck.
 - **Rufe (2.2):** Grunzen und Brüllen werden mit der Entfernung langsamer leiser als Schritte: Bis 15 m bleiben sie voll laut, danach nehmen sie wie Schritte ab, und sie verlieren ihre Höhen langsamer. Mit der Abnahme der Schritte lag das Brüllen schon auf 25 m unter dem Wind. Aus der Nähe ändert sich nichts, lauter ginge es dort nicht.
 - **Schwierigkeit (2.2):** Startwerte siehe 2.2. Bis zum Hauptmenü (Phase 6) gilt „Normal“. Schaden, Ressourcen und Lernen kommen mit den Schritten, die sie brauchen.
+- **Angriffe sind ehrlich (2.3):** Ob er trifft, entscheidet allein, was seine Faust oder Brust wirklich berührt – keine Würfel, kein Treffer durch Stämme. Jeder Angriff kündigt sich an (Bellen, Aufrichten oder Ducken). Wer aufpasst, kann ausweichen.
+- **Schaden (2.3):** Faustschlag 25, Sprung 40 bei Normal. Vier Schläge töten aus voller Gesundheit; weil Wunden nur bis 60 % heilen, wird schon der zweite Kontakt gefährlich.
+- **Anspringen erst ab Normal (2.3):** Auf Leicht schlägt er nur zu. Wer das Spiel kennenlernt, soll fliehen können, ohne aus 10 m überrascht zu werden.
+- **Fliehen lohnt sich (2.3):** Sprintend (6 m/s) bist du schneller als sein Galopp (5 m/s); nach einem Sprung braucht er 1,1 s, um sich zu fangen. Ausdauer entscheidet also über die Flucht.
+- **Drohen statt Angreifen nur noch zwischen Stämmen (2.3):** Kommt er nicht an dich heran, droht er und lässt dich 30 s in Ruhe. So werden enge Stellen zu echten Verstecken.
+- **Nach dem Tod (2.3):** Er brüllt über dir und zieht ab, statt weiter zuzuschlagen. Der Todesbildschirm nennt die Ursache.
 
 **Später zu klären:** Technik für den Multiplayer, Story und Setting, Adresse der Veröffentlichung.

@@ -1,4 +1,4 @@
-// Verhalten des Gorillas als Zustandsautomat. Ab Schritt 2.3 kommen Angreifend, Verletzt und Rückzug dazu.
+// Verhalten des Gorillas als Zustandsautomat. Verletzt und Rückzug kommen mit Schritt 2.4 dazu.
 // - Ruhig: Er zieht zwischen den Orten seines Reviers umher. Wohin, bestimmen seine Bedürfnisse – Hunger
 //   führt zum Futter, Müdigkeit ins Nest, Unruhe zum Aussichtspunkt und an den Rand des Reviers –, dazu etwas
 //   Zufall und der Weg dorthin. Unterwegs bleibt er manchmal stehen und schaut sich um.
@@ -8,17 +8,22 @@
 //   in der Nähe. Findet er nichts, gibt er nach einer Weile auf.
 // - Jagend: Hat er dich erkannt und du ihn nicht bemerkt, schleicht er sich an – hinter Bäumen, gern von
 //   hinten. Sonst brüllt er und verfolgt dich offen und schnell, dorthin, wo du gleich sein wirst. Sieht und
-//   hört er nichts mehr von dir, sucht er. Angreifen kann er erst ab Schritt 2.3 – bis dahin stellt er dich nur.
+//   hört er nichts mehr von dir, sucht er.
+// - Angreifend: Bist du in Reichweite und sieht er dich, schlägt er mit der Faust zu oder springt dich an
+//   (data/gorilla.js, ATTACKS) – erst holt er aus, dann trifft er nur, was er wirklich erreicht. Danach
+//   jagt er weiter. Hat er dich getötet, brüllt er über dir und zieht ab.
 // Was er über dich weiß, kommt allein aus seinen Sinnen (senses.js). Jeden Zustandswechsel und jede
 // Entscheidung meldet er mit Grund über log (in der Entwicklungsversion in der Konsole).
 // Reine Logik ohne Grafik: Den Körper steuert er über body (gorilla.js).
 import { clamp } from '../core/math.js';
-import { ACTIVITIES, ALERT, GORILLA, HUNT, NEEDS, PLACES, REACTION, ROUTINE, SEARCH, SUSPICION, WATCH } from '../data/gorilla.js';
+import { DIFFICULTY } from '../data/difficulty.js';
+import { ACTIVITIES, ALERT, ATTACKS, GORILLA, HUNT, NEEDS, PLACES, REACTION, ROUTINE, SEARCH, SUSPICION, WATCH } from '../data/gorilla.js';
 import { CoverMap } from './cover.js';
 
-const STATE_LABEL = { calm: 'Ruhig', alert: 'Wachsam', search: 'Suchend', hunt: 'Jagend' };
+const STATE_LABEL = { calm: 'Ruhig', alert: 'Wachsam', search: 'Suchend', hunt: 'Jagend', attack: 'Angreifend' };
 const GOAL_TEXT = { clue: 'geht zum letzten Hinweis', trail: 'folgt deiner Fährte', spot: 'prüft ein Versteck' };
-const HUNT_TEXT = { stalk: 'schleicht sich an', roar: 'brüllt', chase: 'verfolgt dich', standoff: 'stellt dich' };
+const HUNT_TEXT = { stalk: 'schleicht sich an', roar: 'brüllt', chase: 'verfolgt dich', standoff: 'kommt nicht an dich heran – droht' };
+const STRIKE_TEXT = { windup: 'holt aus', flight: 'springt', active: 'schlägt zu', recover: 'fängt sich' };
 const FAR = 120; // Orte in dieser Entfernung (Meter) wiegen etwas weniger als nahe
 const DISTANCE_WEIGHT = 0.3; // so viel weniger (Anteil)
 const BASE_PULL = 0.2; // jeder Ort zieht ein wenig, auch wenn das Bedürfnis gestillt ist
@@ -29,7 +34,12 @@ const SPOT_CANDIDATES = 20; // so viele Stellen prüft er, um Verstecke zu finde
 const SPOT_SPACING = 4; // … die so weit auseinanderliegen
 const STALK_NODES = 30000; // so viele Felder darf die Suche nach einem verdeckten Weg höchstens prüfen
 const ROAR_GESTURE = 1.5; // so lange (s) dauert die Geste beim Brüllen
-const STANDOFF_REACH = 3; // Kommt er nicht näher heran (z. B. du stehst zwischen Stämmen), stellt er dich auch aus dieser Entfernung (m, zusätzlich).
+const STANDOFF_REACH = 3; // Kommt er nicht näher heran (z. B. du stehst zwischen Stämmen), droht er auch aus dieser Entfernung (m, zusätzlich).
+const AIM_LOCK = 0.6; // so viel des Ausholens folgt er dir noch mit dem Blick, dann steht die Richtung fest
+const SWIPE_EARLY = 0.3; // Zum Faustschlag holt er schon aus, wenn er so viel (m) vor der Reichweite zum Stehen käme.
+
+/** Winkel auf −π … π. */
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const percent = (value) => `${Math.round(value * 100)} %`;
 
@@ -64,6 +74,9 @@ export class GorillaBrain {
     this.nextPause = this.between(ROUTINE.pauseAfter);
     this.lastGrunt = -Infinity;
     this.lastRoar = -Infinity;
+    this.lastAttack = {}; // wann er welchen Angriff zuletzt begonnen hat
+    this.lastKind = null; // welchen zuletzt – derselbe Sprung nie zweimal hintereinander
+    this.won = false; // hat dich getötet
     this.spots = [];
     this.goal = null;
     this.startActivity('rest', 'Spielbeginn', this.between(ROUTINE.startRest));
@@ -86,13 +99,16 @@ export class GorillaBrain {
       case 'hunt':
         this.updateHunt(dt);
         break;
+      case 'attack':
+        this.updateAttack(dt);
+        break;
     }
   }
 
   /** Was seine Sinne auslösen: Hat er dich erkannt, jagt er; steigt der Verdacht, wird er wachsam. */
   react() {
     const s = this.senses;
-    if (this.state !== 'hunt' && s.spotted) {
+    if (this.state !== 'hunt' && this.state !== 'attack' && s.spotted) {
       this.enterHunt(`hat dich erkannt (${Math.round(s.lastSeen.distance)} m)`);
     } else if (this.state === 'calm' && s.suspicion >= SUSPICION.alert) {
       this.enterAlert(`${this.clueText()} · Verdacht ${Math.round(s.suspicion)}`);
@@ -134,6 +150,7 @@ export class GorillaBrain {
   /** Zurück zum Alltag: Er sucht sich – nach Bedürfnis – den nächsten Ort aus. */
   enterCalm(reason, short) {
     this.setState('calm', reason);
+    this.won = false;
     // Wer aufgibt, ist nicht mehr misstrauisch – sonst würde er gleich wieder wachsam.
     this.senses.suspicion = Math.min(this.senses.suspicion, SUSPICION.calm - 1);
     this.relax();
@@ -480,7 +497,9 @@ export class GorillaBrain {
       return;
     }
     if (s.seeing && distance <= HUNT.charge) {
-      this.startChase(`nah genug (${Math.round(distance)} m)`);
+      // Aus dem Hinterhalt springt er dich an, wenn die Bahn frei ist – sonst stürmt er los.
+      if (this.canAttack('lunge', distance) && this.lastKind !== 'lunge') this.startAttack('lunge', `springt aus dem Hinterhalt (${Math.round(distance)} m)`);
+      else this.startChase(`nah genug (${Math.round(distance)} m)`);
       return;
     }
     if (s.seeing && s.lastSeen.speed > HUNT.flee) {
@@ -535,15 +554,26 @@ export class GorillaBrain {
     const p = this.body.position;
     const distance = Math.hypot(known.x - p.x, known.z - p.z);
     this.body.lookAt(known.x, known.z);
-    // Knapp vor dir bleibt er stehen: Er hält an, sobald sein Bremsweg bis dorthin reicht.
+    // In Reichweite schlägt er zu – er holt schon aus, sobald sein Bremsweg ihn dorthin bringt.
     const gap = distance - this.body.stoppingDistance; // so weit vor dir käme er zum Stehen, hielte er jetzt an
-    if (s.seeing && (gap <= HUNT.reach + 0.4 || (this.body.arrived && distance <= HUNT.reach + STANDOFF_REACH))) {
-      this.startStandoff(Math.max(gap, 0));
+    if (s.seeing && this.canAttack('swipe', Math.max(gap + SWIPE_EARLY, 0))) {
+      this.startAttack('swipe', `du bist in Reichweite (${distance.toFixed(1).replace('.', ',')} m)`);
+      return;
+    }
+    // Kommt er nicht an dich heran (zwischen Stämmen, wo er nicht durchpasst), droht er.
+    if (s.seeing && this.body.arrived && s.lastSeen.speed < 1 && distance <= HUNT.reach + STANDOFF_REACH && distance > ATTACKS.swipe.range[1]) {
+      this.startStandoff(distance);
       return;
     }
     this.replan -= dt;
     if (this.replan > 0) return;
     this.replan = HUNT.replan.chase;
+    // Manchmal springt er dich an – nie zweimal hintereinander.
+    const lunge = ATTACKS.lunge;
+    if (s.seeing && this.lastKind !== 'lunge' && this.canAttack('lunge', distance) && this.random() < lunge.chance) {
+      this.startAttack('lunge', `springt (${Math.round(distance)} m)`);
+      return;
+    }
     // Wohin du gleich kommst: Er schneidet dir den Weg ab – aus der Nähe rechnet er weniger weit voraus.
     // Sieht er dich gerade nicht, läuft er dorthin, wo du nach seiner Schätzung jetzt bist – oder dem
     // Geräusch nach, das er zuletzt von dir gehört hat.
@@ -559,8 +589,8 @@ export class GorillaBrain {
   }
 
   /**
-   * Er hat dich gestellt: steht vor dir, brüllt und droht. Bis Schritt 2.3 lässt er dich danach gehen.
-   * distance: wie weit vor dir er zum Stehen kommt (m).
+   * Er kommt nicht an dich heran (du stehst zwischen Stämmen, wo er nicht durchpasst): Er steht vor dir,
+   * brüllt und droht – dann lässt er dich gehen. Solche Stellen sind Verstecke. distance: Abstand (m).
    */
   startStandoff(distance) {
     this.mode = 'standoff';
@@ -569,7 +599,7 @@ export class GorillaBrain {
     this.watchPlayer();
     if (this.now - this.lastRoar >= ROAR_GESTURE + 0.5) this.roar();
     else this.body.setGesture('alert');
-    this.say(`stellt dich (${distance.toFixed(1).replace('.', ',')} m) – droht ${Math.round(this.timer)} s`);
+    this.say(`kommt nicht an dich heran (${distance.toFixed(1).replace('.', ',')} m) – droht ${Math.round(this.timer)} s`);
   }
 
   updateStandoff(dt) {
@@ -578,7 +608,7 @@ export class GorillaBrain {
     this.timer -= dt;
     if (this.timer > 0) return;
     this.senses.release(HUNT.release);
-    this.enterCalm(`lässt dich gehen und ${HUNT.release} s in Ruhe – angreifen kann er erst ab Schritt 2.3`, 'nach dem Stellen');
+    this.enterCalm(`gibt auf und lässt dich ${HUNT.release} s in Ruhe – er kommt nicht an dich heran`, 'nach dem Drohen');
   }
 
   /**
@@ -613,6 +643,95 @@ export class GorillaBrain {
     this.body.roar();
   }
 
+  // --- Angreifend ---------------------------------------------------------------------------
+
+  /**
+   * Passt der Angriff kind gerade? Nur, wenn er dich sieht und der Schwierigkeitsgrad ihn erlaubt; nach
+   * Entfernung (distance, m), Winkel, Abklingzeit und – beim Sprung – freier Sprungbahn.
+   */
+  canAttack(kind, distance) {
+    const s = this.senses;
+    const def = ATTACKS[kind];
+    if (!s.seeing || DIFFICULTY[def.from].rank > s.difficulty.rank) return false;
+    if (this.now - (this.lastAttack[kind] ?? -Infinity) < def.cooldown) return false;
+    if (distance < def.range[0] || distance > def.range[1]) return false;
+    const seen = s.lastSeen;
+    const p = this.body.position;
+    if (Math.abs(wrap(Math.atan2(seen.x - p.x, seen.z - p.z) - this.body.heading)) > def.angle) return false;
+    if (kind === 'lunge') {
+      const aim = this.attackAim('lunge');
+      if (!this.body.leapTarget(aim.x, aim.z)) return false;
+    }
+    return true;
+  }
+
+  /** Wohin er zielt: beim Schlag dorthin, wo er dich sieht, beim Sprung dorthin, wo du bei der Landung sein wirst. */
+  attackAim(kind) {
+    const seen = this.senses.lastSeen;
+    if (kind !== 'lunge') return { x: seen.x, z: seen.z };
+    const def = ATTACKS.lunge;
+    const p = this.body.position;
+    const strike = this.body.strike;
+    const left = strike && !strike.done && strike.phase === 'windup' ? def.windup - strike.t : def.windup;
+    const lead = left + Math.hypot(seen.x - p.x, seen.z - p.z) / def.speed;
+    return { x: seen.x + seen.vx * lead, z: seen.z + seen.vz * lead };
+  }
+
+  startAttack(kind, reason) {
+    const def = ATTACKS[kind];
+    this.setState('attack', `${def.label} – ${reason}`);
+    this.body.quiet = false;
+    this.lastAttack[kind] = this.now;
+    this.lastKind = kind;
+    this.mode = 'strike';
+    const aim = this.attackAim(kind);
+    this.body.attack(kind, aim.x, aim.z);
+  }
+
+  updateAttack(dt) {
+    const s = this.senses;
+    const strike = this.body.strike;
+    if (this.mode === 'triumph') {
+      this.timer -= dt;
+      if (this.timer <= 0) this.enterCalm('hat dich getötet – zieht ab', 'nach dem Kampf');
+      return;
+    }
+    if (!strike) {
+      // z. B. vom Admin versetzt
+      this.setState('hunt', 'Angriff unterbrochen');
+      this.mode = 'chase';
+      this.replan = 0;
+      return;
+    }
+    // Beim Ausholen folgt er dir – kurz vor dem Schlag bzw. Sprung legt er sich fest: deine Chance auszuweichen.
+    if (strike.phase === 'windup' && strike.t < strike.def.windup * AIM_LOCK && s.seeing) {
+      const aim = this.attackAim(strike.kind);
+      this.body.aimAttack(aim.x, aim.z);
+    }
+    if (!strike.done) return;
+    const label = ATTACKS[strike.kind].label;
+    const result = strike.aborted ? `${label} abgebrochen – Sprungbahn versperrt` : strike.hit ? `${label} trifft` : `${label} verfehlt`;
+    if (this.won) {
+      // Über dir: aufrichten, brüllen, dann abziehen
+      this.say(`${result} – du bist tot`);
+      this.mode = 'triumph';
+      this.timer = HUNT.triumph;
+      this.body.lookAt(null);
+      this.roar();
+      return;
+    }
+    this.setState('hunt', `${result} – jagt weiter`);
+    this.mode = 'chase';
+    this.replan = 0;
+    this.body.setGesture(null);
+    this.body.faceTo(null);
+  }
+
+  /** Das Spiel meldet: Sein Angriff hat dich getötet. */
+  victory() {
+    this.won = true;
+  }
+
   // --- Admin --------------------------------------------------------------------------------
 
   /** Admin: sofort zum nächsten Ziel – nie zu dem, zu dem er gerade unterwegs ist. Nicht ruhig: erst beruhigen. */
@@ -637,7 +756,8 @@ export class GorillaBrain {
 
   /**
    * Admin: Zustand erzwingen. at { x, z }: wo der Spieler ist – Wachsam und Suchend tun, als hätten sie
-   * dort etwas gehört; Jagend, als hätte er dich gerade erkannt (das geht nur zu Fuß). false, wenn es nicht geht.
+   * dort etwas gehört; Jagend, als hätte er dich gerade erkannt; Angreifend greift sofort an, wenn ein
+   * Angriff aus dieser Entfernung passt, sonst jagt er (beides nur zu Fuß). false, wenn es nicht geht.
    */
   force(state, at = null) {
     const s = this.senses;
@@ -661,6 +781,22 @@ export class GorillaBrain {
         if (!s.reveal()) return false;
         this.enterHunt('Admin: Zustand erzwungen');
         return true;
+      case 'attack': {
+        // Der Angriff, der aus dieser Entfernung passt – ohne Zufall und Abklingzeit. Sonst jagt er.
+        if (!s.reveal()) return false;
+        this.body.cancelAttack();
+        this.lastAttack = {};
+        this.lastKind = null;
+        const p = this.body.position;
+        const distance = Math.hypot(s.lastSeen.x - p.x, s.lastSeen.z - p.z);
+        this.body.faceTo(s.lastSeen.x, s.lastSeen.z);
+        this.body.heading = Math.atan2(s.lastSeen.x - p.x, s.lastSeen.z - p.z); // sofort zu dir gedreht
+        s.seeing = true;
+        if (this.canAttack('swipe', distance)) this.startAttack('swipe', 'Admin: Zustand erzwungen');
+        else if (this.canAttack('lunge', distance)) this.startAttack('lunge', 'Admin: Zustand erzwungen');
+        else this.enterHunt(`Admin: kein Angriff aus ${Math.round(distance)} m möglich – jagt`);
+        return true;
+      }
       default:
         return false;
     }
@@ -682,6 +818,11 @@ export class GorillaBrain {
         return `${state} · ${this.mode === 'look' ? 'schaut sich um' : 'schnüffelt'}`;
       case 'hunt':
         return `${state} · ${HUNT_TEXT[this.mode]}`;
+      case 'attack': {
+        if (this.mode === 'triumph') return `${state} · brüllt über dir`;
+        const strike = this.body.strike;
+        return strike ? `${state} · ${ATTACKS[strike.kind].label} (${strike.done ? 'vorbei' : STRIKE_TEXT[strike.phase]})` : state;
+      }
     }
     switch (this.mode) {
       case 'act':

@@ -2,9 +2,9 @@
 // Ego-Perspektive läuft. Gesundheit, Ausdauer und Akku der Taschenlampe (F) zeigt das HUD; vor dem
 // Startpunkt liegt ein verlassenes Lager, dessen Gegenstände man mit E benutzt. Schritte klingen je
 // nach Untergrund, und jede Aktion meldet ein Geräusch für die KI. Irgendwo im Wald hat der Gorilla
-// sein Revier: Er zieht dort umher, hört und sieht dich, sucht und jagt dich; in seiner Nähe wackelt
-// bei jedem Schritt die Kamera. Nach dem Tod beginnt man neu. In der Entwicklungsversion kommt der
-// Admin-Bereich (F2) mit Flugmodus dazu.
+// sein Revier: Er zieht dort umher, hört und sieht dich, sucht und jagt dich und greift an – mit der
+// Faust oder im Sprung; in seiner Nähe wackelt bei jedem Schritt die Kamera. Nach dem Tod beginnt man
+// neu. In der Entwicklungsversion kommt der Admin-Bereich (F2) mit Flugmodus dazu.
 import * as THREE from 'three';
 import { GameRenderer, QUALITY, QUALITY_ORDER } from '../core/renderer.js';
 import { Input } from '../core/input.js';
@@ -53,6 +53,8 @@ const BREATH_NOISE_FROM = 0.35; // ab dieser Atemnot ist das Keuchen für die KI
 // Schritte des Gorillas lassen die Kamera wackeln: voll bis near Meter, ab far gar nicht mehr. Ein kurzer,
 // gedämpfter Stoß nach unten (drop, Meter) mit leichtem Nicken (pitch, Bogenmaß).
 const SHAKE = { near: 2, far: 16, drop: 0.025, pitch: 0.007, fade: 9, frequency: 13, max: 1.3 }; // max: im Galopp stärker
+const HIT_TOP = 0.15; // Treffer zählen bis so weit über den Augen (Kopf)
+const HIT_SHAKE = 1.6; // so hart ruckt die Sicht bei einem Treffer des Gorillas
 const VISIT_DISTANCE = 8; // Admin: so weit vom Gorilla entfernt kommt man an bzw. erscheint er vor einem (Meter)
 
 const _forward = new THREE.Vector3();
@@ -208,6 +210,7 @@ export class Game {
       log: import.meta.env.DEV ? (text) => console.info(`[Gorilla] ${text}`) : null,
     });
     this.gorilla.onStep = (strength, at) => this.onGorillaStep(strength, at);
+    this.gorilla.onStrike = (attack, point, from, push) => this.strikePlayer(attack, point, from, push);
     this.scene.add(this.gorilla.group);
     this.target.eye = this.camera.position;
     this.target.lamp = this.flashlight.light.position;
@@ -442,6 +445,26 @@ export class Game {
     if (shake <= this.shake) return;
     this.shake = shake;
     this.shakeTime = 0;
+  }
+
+  /**
+   * Trifft der Angriff des Gorillas? Sein Punkt (Faust oder Brust) muss den Körper des Spielers berühren –
+   * eine senkrechte Säule von den Füßen bis über die Augen –, und zwischen seinen Schultern (from) und dir
+   * darf kein Stamm oder Felsen stehen. Dann: Schaden je nach Schwierigkeitsgrad, ein Stoß, der dich
+   * zurückwirft, und ein harter Ruck der Sicht. Im Flugmodus und tot trifft nichts.
+   */
+  strikePlayer(attack, point, from, push) {
+    if (!this.target.present) return false;
+    const p = this.player.position;
+    const y = clamp(point.y, p.y, p.y + this.player.eye.y + HIT_TOP);
+    if (Math.hypot(point.x - p.x, point.y - y, point.z - p.z) > attack.radius + PLAYER_RADIUS) return false;
+    if (this.collision.raycast(from.x, from.z, p.x, p.z) < 1) return false; // nie durch Stämme hindurch
+    this.vitals.damage(attack.damage * this.gorilla.senses.difficulty.damage, attack.cause);
+    this.player.push(push.x * attack.knock, attack.lift, push.z * attack.knock);
+    this.shake = Math.max(this.shake, HIT_SHAKE);
+    this.shakeTime = 0;
+    if (this.vitals.dead) this.gorilla.brain.victory();
+    return true;
   }
 
   updateShake(dt) {

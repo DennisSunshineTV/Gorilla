@@ -80,6 +80,21 @@ export class Player {
     this.updateEye(0);
   }
 
+  /**
+   * Ein Stoß (z. B. ein Treffer des Gorillas): wirft den Spieler mit (vx, vz) m/s zur Seite und mit vy nach
+   * oben. In der Luft lässt er sich kaum lenken – so fliegt er ein Stück. Ein Stoß richtet aus dem Ducken auf.
+   */
+  push(vx, vy, vz) {
+    this.velocity.x = vx;
+    this.velocity.z = vz;
+    if (vy > 0) {
+      this.velocity.y = Math.max(this.velocity.y, vy);
+      this.onGround = false;
+      this.airTime = COYOTE_TIME; // kein Sprung aus dem Stoß heraus
+    }
+    this.crouching = false;
+  }
+
   /** Im Flugmodus hängt der Spieler an der Kamera; schaltet man ihn aus, fällt er von dort. */
   follow(cameraPosition) {
     this.position.set(cameraPosition.x, cameraPosition.y - EYE.stand, cameraPosition.z);

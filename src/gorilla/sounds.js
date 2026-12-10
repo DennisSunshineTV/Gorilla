@@ -1,6 +1,6 @@
 // Klänge des Gorillas: schwere, weiche Schritte mit dem Untergrund darunter, Schnauben, zufriedenes Brummen,
-// Schnüffeln, Kauen, das dumpfe Aufsetzen beim Hinsetzen, dazu Grunzen (seine Warnung), Brüllen und Keuchen
-// im Galopp. Alles kommt aus seiner Richtung und Entfernung (räumlicher Klang, mit Kopfhörern auch vorn und
+// Schnüffeln, Kauen, das dumpfe Aufsetzen beim Hinsetzen, dazu Grunzen (seine Warnung), Brüllen, Keuchen
+// im Galopp, das Bellen beim Ausholen, die sausende Faust und die Landung nach dem Sprung. Alles kommt aus seiner Richtung und Entfernung (räumlicher Klang, mit Kopfhörern auch vorn und
 // hinten); je weiter weg, desto dumpfer – Bäume und Luft schlucken die Höhen. Alles entsteht im Code und
 // läuft über den Kanal „Effekte“.
 import { FootstepSounds, groundGain } from '../game/footsteps.js';
@@ -14,9 +14,11 @@ const NEAR = { distance: 5, half: 12, min: 450 }; // Schritte und leise Laute: v
 const CALL = { distance: 15, half: 30, min: 700 }; // Rufe: bis 15 m voll laut, verlieren ihre Höhen langsamer
 const AIR_OPEN = 14000; // Höhen ganz nah (Hz)
 const STEP_LEVEL = { foot: 1, hand: 0.55 }; // Fäuste setzen leichter auf als Füße
-// Brüllen: Länge (s), Lautstärke, Tonhöhe der Stimme am Anfang, auf dem Höhepunkt und am Ende (Hz),
-// zwei Formanten des offenen Rachens (Hz) und das Grollen darunter (Hz)
-const ROAR = { length: [1.25, 1.5], peak: 0.7, pitch: [95, 150, 85], formants: [480, 1150], sub: [55, 70, 45] };
+// Brüllen: Länge (s), Lautstärke, Anschwellen und Abbrechen (s), Tonhöhe der Stimme am Anfang, auf dem
+// Höhepunkt (nach rise Sekunden) und am Ende (Hz), zwei Formanten des offenen Rachens (Hz) und das Grollen
+// darunter (Hz). Bellen beim Ausholen: dieselbe Stimme, kurz und scharf.
+const ROAR = { length: [1.25, 1.5], peak: 0.7, attack: 0.12, release: 0.3, rise: 0.35, pitch: [95, 150, 85], formants: [480, 1150], sub: [55, 70, 45] };
+const BARK = { length: [0.32, 0.4], peak: 0.75, attack: 0.025, release: 0.12, rise: 0.06, pitch: [120, 185, 105], formants: [560, 1300], sub: [60, 75, 55] };
 
 export class GorillaSounds {
   constructor(audio) {
@@ -152,23 +154,23 @@ export class GorillaSounds {
    * Brüllen: ein tiefer, rauer Schrei, der anschwillt und abbricht. Zwei leicht verstimmte Stimmen und
    * Rauschen aus der Kehle werden übersteuert (wie eine Kehle, die an ihre Grenze geht) und durch zwei
    * Formanten des offenen Rachens geformt; darunter grollt ein tiefer Ton. Die Lautstärke zittert schnell.
-   * Ein Ruf: trägt weit durch den Wald.
+   * Ein Ruf: trägt weit durch den Wald. shape: ROAR (Brüllen) oder BARK (Bellen).
    */
-  roar() {
+  roar(shape = ROAR) {
     if (!this.input) return;
     const ctx = this.audio.ctx;
     const t = this.audio.time + 0.01;
-    const length = ROAR.length[0] + Math.random() * (ROAR.length[1] - ROAR.length[0]);
+    const length = shape.length[0] + Math.random() * (shape.length[1] - shape.length[0]);
     const end = t + length;
     const stop = end + 0.6;
-    const [low, high, last] = ROAR.pitch;
+    const [low, high, last] = shape.pitch;
 
     // Hüllkurve: schnell da, hält, bricht am Ende ab
     const envelope = ctx.createGain();
     envelope.gain.setValueAtTime(0, t);
-    envelope.gain.linearRampToValueAtTime(ROAR.peak, t + 0.12);
-    envelope.gain.setValueAtTime(ROAR.peak, end - 0.3);
-    envelope.gain.setTargetAtTime(0, end - 0.3, 0.1);
+    envelope.gain.linearRampToValueAtTime(shape.peak, t + shape.attack);
+    envelope.gain.setValueAtTime(shape.peak, end - shape.release);
+    envelope.gain.setTargetAtTime(0, end - shape.release, shape.release / 3);
     // Rauheit: Die Lautstärke zittert 30-mal pro Sekunde um ±35 %
     const rough = ctx.createGain();
     rough.gain.value = 0.65;
@@ -184,8 +186,8 @@ export class GorillaSounds {
     shaper.curve = this.saturation();
     shaper.oversample = '2x';
     const bands = [
-      { type: 'bandpass', freq: ROAR.formants[0], q: 2, gain: 1 },
-      { type: 'bandpass', freq: ROAR.formants[1], q: 3, gain: 0.6 },
+      { type: 'bandpass', freq: shape.formants[0], q: 2, gain: 1 },
+      { type: 'bandpass', freq: shape.formants[1], q: 3, gain: 0.6 },
       { type: 'lowpass', freq: 900, q: 0.7, gain: 0.5 },
     ];
     for (const band of bands) {
@@ -203,7 +205,7 @@ export class GorillaSounds {
       const voice = ctx.createOscillator();
       voice.type = 'sawtooth';
       voice.frequency.setValueAtTime(low * detune, t);
-      voice.frequency.linearRampToValueAtTime(high * detune, t + 0.35);
+      voice.frequency.linearRampToValueAtTime(high * detune, t + shape.rise);
       voice.frequency.linearRampToValueAtTime(last * detune, end);
       const gain = ctx.createGain();
       gain.gain.value = 0.5;
@@ -217,9 +219,9 @@ export class GorillaSounds {
     this.audio.noiseShot('pink', t, stop - t).connect(breath).connect(shaper);
     // Grollen darunter (am Übersteuern vorbei, damit es tief und rund bleibt)
     const sub = ctx.createOscillator();
-    sub.frequency.setValueAtTime(ROAR.sub[0], t);
-    sub.frequency.linearRampToValueAtTime(ROAR.sub[1], t + 0.35);
-    sub.frequency.linearRampToValueAtTime(ROAR.sub[2], end);
+    sub.frequency.setValueAtTime(shape.sub[0], t);
+    sub.frequency.linearRampToValueAtTime(shape.sub[1], t + shape.rise);
+    sub.frequency.linearRampToValueAtTime(shape.sub[2], end);
     const subGain = ctx.createGain();
     subGain.gain.value = 0.45;
     sub.connect(subGain).connect(envelope);
@@ -227,6 +229,38 @@ export class GorillaSounds {
     tremor.start(t);
     sub.stop(stop);
     tremor.stop(stop);
+  }
+
+  /** Bellen: kurz, scharf und laut – er holt zum Angriff aus. Ein Ruf. */
+  bark() {
+    this.roar(BARK);
+  }
+
+  /** Die Faust saust durch die Luft: ein kurzes, tiefes Rauschen, das schnell steigt. */
+  swoosh() {
+    if (!this.input) return;
+    const ctx = this.audio.ctx;
+    const t = this.audio.time + 0.005;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(300, t);
+    filter.frequency.exponentialRampToValueAtTime(1400, t + 0.14);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.9, t + 0.07);
+    gain.gain.setTargetAtTime(0, t + 0.1, 0.05);
+    this.audio.noiseShot('pink', t, 0.45).connect(filter).connect(gain).connect(this.input);
+  }
+
+  /** Landung nach dem Sprung: das ganze Gewicht auf einmal, dazu der Untergrund. */
+  land(surface) {
+    if (!this.input) return;
+    const t = this.audio.time + 0.005;
+    this.thump(t, 48, 28, 1, 0.01, 0.16);
+    this.thump(t, 100, 50, 0.6, 0.006, 0.07);
+    this.synth.burst(t, 'brown', 'lowpass', 350, 0.7, 1.2, 0.01, 0.12, this.input);
+    this.synth.ground(surface, t + 0.01, 2 * groundGain(surface), true, this.input);
   }
 
   /** Keuchen im Galopp: kurzes, heiseres Ausatmen bei jedem Sprung. strength 0 … 1. */

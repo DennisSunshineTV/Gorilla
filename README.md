@@ -4,7 +4,7 @@ Ein 3D-Survival-Horror-Spiel im Browser: Du bist allein in einem dunklen Wald �
 
 Gebaut wie Abyssal: reines JavaScript mit [Three.js](https://threejs.org/) und [Vite](https://vite.dev/), ohne Spiel-Engine. Modelle, Texturen, Geräusche und Musik entstehen aus Code – es gibt keine Bild-, Modell- oder Audiodateien.
 
-> **Stand:** Schritt 2.2. Du läufst in der Ego-Perspektive durch einen nächtlichen Wald mit Wind, mit Gesundheit, Ausdauer, Taschenlampe und HUD. Vor dem Startpunkt liegt ein verlassenes Lager, dessen Gegenstände du benutzen kannst. Deine Schritte klingen je nach Untergrund, und jede Aktion macht ein Geräusch. Im Wald lebt der Gorilla, noch als Platzhalter aus Code. Er zieht durch sein Revier, frisst, ruht und hält Ausschau, und man hört ihn von Weitem. Neu: Er sieht und hört dich. Bemerkt er etwas, wird er wachsam, sucht dich, schleicht sich an oder verfolgt dich. Angreifen kann er erst ab Schritt 2.3. In der Entwicklungsversion gibt es dazu Admin-Bereich, Flugmodus und eine KI-Anzeige. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
+> **Stand:** Schritt 2.3. Du läufst in der Ego-Perspektive durch einen nächtlichen Wald mit Wind, mit Gesundheit, Ausdauer, Taschenlampe und HUD. Vor dem Startpunkt liegt ein verlassenes Lager, dessen Gegenstände du benutzen kannst. Deine Schritte klingen je nach Untergrund, und jede Aktion macht ein Geräusch. Im Wald lebt der Gorilla, noch als Platzhalter aus Code. Er zieht durch sein Revier, frisst, ruht und hält Ausschau, und man hört ihn von Weitem. Er sieht und hört dich. Bemerkt er etwas, wird er wachsam, sucht dich, schleicht sich an oder verfolgt dich. Neu: Er greift an – mit der Faust oder im Sprung – und kann dich töten. In der Entwicklungsversion gibt es dazu Admin-Bereich, Flugmodus und eine KI-Anzeige. Der Gesamtplan steht in [Docs/Entwicklungsplan.md](Docs/Entwicklungsplan.md).
 
 ## Starten
 
@@ -18,7 +18,7 @@ npm run preview    # gebaute Version unter http://localhost:4173 ansehen
 npm run build:single  # das ganze Spiel als eine Datei: dist-single/index.html
 ```
 
-## Steuerung (Schritt 2.2)
+## Steuerung (Schritt 2.3)
 
 | Eingabe | Funktion |
 |---|---|
@@ -79,7 +79,7 @@ Unten links zeigen zwei schmale Balken Gesundheit (Herz) und Ausdauer (Blitz). S
   Der Boden ändert die Werte von Schritten, Absprung und Landung: Moos ×0,7, Erde ×0,9, Gras ×1, Laub ×1,25, Fels ×1,3. Starker Wind überdeckt Geräusche, dann sinkt jede Reichweite um bis zu 40 %. Alle Werte stehen in Tabellen (`src/data/`) und werden mit der KI nachjustiert.
 - **Was du hörst, hört auch der Gorilla:** Wie laut deine Schritte klingen, folgt denselben Tabellen. Auf Laub hörst du dich lauter als auf Moos, sprintend lauter als gehend.
 
-## Der Gorilla (Schritt 2.2)
+## Der Gorilla (Schritt 2.3)
 
 Noch ein Platzhalter aus Code: Rumpf, Kopf, Arme und Beine aus einfachen Formen, dunkles Fell mit silbernem Sattel auf dem Rücken. Wie er am Ende aussieht, entscheidest du nach den Screenshots am Ende von Phase 2.
 
@@ -104,8 +104,13 @@ Noch ein Platzhalter aus Code: Rumpf, Kopf, Arme und Beine aus einfachen Formen,
 - **Suchend:** Er geht zur letzten bekannten Stelle, schaut sich um und schnüffelt. Riecht er frische Fußspuren von dir (bis 4 m weit, nicht älter als 75 Sekunden), folgt er ihnen. Sonst prüft er Verstecke in der Nähe: Stellen bei Stämmen, in Farnen und im dichten Wald. Sieht er dich, jagt er. Nach 45 Sekunden ohne neuen Hinweis gibt er auf.
 - **Jagend, Anschleichen:** Hat er dich erkannt, ohne dass du ihn bemerkt hast, schleicht er sich an: langsam und leise, hinter Bäumen, am liebsten von hinten oder von der Seite. Seine Augen bleiben dabei bei dir. Auf 8 m stürmt er los. Verliert er dich aus den Augen, schleicht er weiter zu der Stelle, an der er dich zuletzt gesehen hat, und sucht erst dort.
 - **Jagend, Verfolgen:** Siehst du ihn eine halbe Sekunde lang an, während er dich sieht, merkt er, dass du ihn bemerkt hast. Er brüllt, bleibt kurz stehen und stürmt los. Das tut er auch, wenn du vor ihm davonsprintest. Offen und schnell läuft er dorthin, wo du gleich sein wirst, und schneidet dir den Weg ab. Sieht er dich nicht, folgt er dem, was er von dir hört. Hat er dich 3 Sekunden lang weder gesehen noch gehört, hat er dich verloren. Dann sucht er dort, wo du hinwolltest.
-- **Gestellt:** Angreifen kann er erst ab Schritt 2.3. Bis dahin bleibt er gut 2,5 m vor dir stehen, droht 4 bis 6 Sekunden und lässt dich danach 30 Sekunden in Ruhe.
-- **Schwierigkeit:** Leicht, Normal, Schwer und Albtraum ändern seine Sicht- und Hörweite (×0,7 bis ×1,5), seine Reaktionszeit (×1,4 bis ×0,5) und wie lange er dich verfolgt und sucht (×0,6 bis ×2). Bis zum Hauptmenü gilt Normal. Im Admin-Bereich lässt sie sich umschalten.
+- **Angreifend, Faustschlag:** Bist du bis 2,5 m vor ihm, bellt er kurz und scharf, richtet sich auf und hebt die Faust – knapp eine halbe Sekunde lang. Dann schlägt er als Haken zu. Das kostet 25 Gesundheit und wirft dich ein Stück zurück. Wer nach dem Bellen zur Seite oder zurück springt, wird verfehlt: Kurz vor dem Schlag legt er sich auf die Richtung fest.
+- **Angreifend, Anspringen (ab „Normal“):** Aus 3,5 bis 10 m, wenn zwischen euch kein Stamm oder Felsen steht. Er duckt sich eine halbe Sekunde, dann fliegt er mit den Händen voraus dorthin, wo du bei seiner Landung sein wirst. Das kostet 40 Gesundheit. Nach der Landung braucht er gut eine Sekunde, um sich zu fangen: deine Chance zu fliehen. Aus dem Hinterhalt springt er gern; bei der Verfolgung manchmal, nie zweimal hintereinander.
+- **Treffer sind ehrlich:** Getroffen wirst du nur, wenn seine Faust oder seine Brust dich wirklich erreicht, und nie durch einen Stamm hindurch. Ein Treffer reißt die Sicht herum, die Landung nach dem Sprung lässt sie beben.
+- **Fliehen:** Sprintend bist du schneller als er. Wer genug Ausdauer hat, entkommt.
+- **Drohen:** Kommt er nicht an dich heran, weil du zwischen Stämmen stehst, wo er nicht durchpasst, droht er 4 bis 6 Sekunden und lässt dich danach 30 Sekunden in Ruhe.
+- **Tod durch den Gorilla:** Der Todesbildschirm nennt die Ursache („Vom Gorilla erschlagen“ oder „angesprungen“). Er brüllt über dir und zieht dann ab.
+- **Schwierigkeit:** Leicht, Normal, Schwer und Albtraum ändern seine Sicht- und Hörweite (×0,7 bis ×1,5), seine Reaktionszeit (×1,4 bis ×0,5) und wie lange er dich verfolgt und sucht (×0,6 bis ×2) und den Schaden seiner Angriffe (×0,6 bis ×1,6). Anspringen gibt es erst ab Normal. Bis zum Hauptmenü gilt Normal. Im Admin-Bereich lässt sie sich umschalten.
 - **Neubeginn:** Beginnst du nach dem Tod neu, sitzt er wieder in seinem Nest und hat alles vergessen.
 
 ## Admin-Bereich (F2, nur Entwicklungsversion)
@@ -120,7 +125,7 @@ Werkzeuge zum Ansehen und Einstellen der Welt. Die veröffentlichte Fassung (`np
 | Wind | Grundstärke des Windes; die Böen kommen von selbst dazu |
 | Spieler | Unverwundbar, Ausdauer unbegrenzt, „Schaden −25“ und „Heilen“ (Gesundheit und Ausdauer voll) |
 | Taschenlampe und Lager | Akku unbegrenzt, „Akku voll“, „Akku 10 %“ (schwaches, flackerndes Licht) und „Lager zurücksetzen“ (Kiste zu, Batterien zurück, Laterne an) |
-| Gorilla | „KI-Anzeige“: sein geplanter Weg als Linie, sein Blickfeld (so weit, wie er dich gerade sähe), wie weit er dich gehen hört, was er gehört hat, die letzte bekannte Stelle, die Verstecke, die er prüfen will, und deine frischen Fußspuren. Dazu die Grenze seines Reviers und die Orte darin mit Namen. Über ihm steht, was er gerade tut, sein Verdacht und seine Bedürfnisse. „Gorilla anhalten“ friert ihn ein. „Spieler unsichtbar“: Er sieht dich nicht mehr, hört dich aber weiter. „Zum Gorilla“ stellt dich 8 m vor ihn, mit Blick zu ihm. „Gorilla zu mir“ setzt ihn vor dich. „Nächstes Ziel“ schickt ihn sofort zu einem anderen Ort. „Zustand erzwingen“: Ruhig, Wachsam, Suchend oder Jagend. Bei Wachsam und Suchend tut er, als hätte er dort etwas gehört, wo du stehst. Bei Jagend tut er, als hätte er dich gerade erkannt (nur zu Fuß, nicht im Flugmodus). „Schwierigkeit“ schaltet zum Testen um. Jede Entscheidung und jeder Wechsel des Zustands steht mit Grund in der Konsole (<kbd>F12</kbd>), z. B. „zieht zum Futterplatz 2 – Hunger 74 %, 38 m (fertig: ruht)“ oder „Ruhig → Wachsam: hört „Gehen auf Moos“ (4 m) · Verdacht 29“. |
+| Gorilla | „KI-Anzeige“: sein geplanter Weg als Linie, sein Blickfeld (so weit, wie er dich gerade sähe), wie weit er dich gehen hört, was er gehört hat, die letzte bekannte Stelle, die Verstecke, die er prüfen will, und deine frischen Fußspuren. Dazu die Grenze seines Reviers und die Orte darin mit Namen. Über ihm steht, was er gerade tut, sein Verdacht und seine Bedürfnisse. „Gorilla anhalten“ friert ihn ein. „Spieler unsichtbar“: Er sieht dich nicht mehr, hört dich aber weiter. „Zum Gorilla“ stellt dich 8 m vor ihn, mit Blick zu ihm. „Gorilla zu mir“ setzt ihn vor dich. „Nächstes Ziel“ schickt ihn sofort zu einem anderen Ort. „Zustand erzwingen“: Ruhig, Wachsam, Suchend, Jagend oder Angreifend. Bei Wachsam und Suchend tut er, als hätte er dort etwas gehört, wo du stehst. Bei Jagend tut er, als hätte er dich gerade erkannt. Angreifend schlägt sofort zu (bis 2,5 m) oder springt (bis 10 m, ab Normal), sonst jagt er (beides nur zu Fuß, nicht im Flugmodus). „Schwierigkeit“ schaltet zum Testen um. Jede Entscheidung und jeder Wechsel des Zustands steht mit Grund in der Konsole (<kbd>F12</kbd>), z. B. „zieht zum Futterplatz 2 – Hunger 74 %, 38 m (fertig: ruht)“ oder „Ruhig → Wachsam: hört „Gehen auf Moos“ (4 m) · Verdacht 29“. |
 | Geräusche | „Als Ringe zeigen“: Jedes Geräusch erscheint als Ring auf dem Boden, so groß, wie weit es zu hören ist – gelb deine, rot die des Gorillas. Beim Gehen folgt dir ein Ring. „Spieler unhörbar“: Die KI hört dich nicht, du selbst hörst deine Schritte weiter. |
 | Lautstärke | Gesamt, Umgebung (Wind) und Effekte (Schritte, Körper, Gegenstände und Gorilla); wird gespeichert. Ein Einstellungsmenü für alle folgt mit dem Hauptmenü. |
 

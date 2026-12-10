@@ -67,6 +67,25 @@ const RUN = {
 const LOOK = { yaw: 1.25, up: -0.45, down: 0.5 }; // so weit dreht (Bogenmaß) und hebt bzw. senkt er den Kopf zu einem Blickziel
 const HEAD = { ahead: 1.3, height: 1.75 }; // so weit vor der Körpermitte und so hoch über dem Boden ist sein Kopf
 const GRUNT = [0, 0.2, 0.28, 0.48]; // Grunzen: Kiefer offen von … bis, zweimal (s)
+// Faustschlag mit der rechten Hand, Punkte am Körper (x links, y über dem Boden, z vorn): Er richtet sich
+// auf und hebt die Faust seitlich hoch (raised), dann holt er im Bogen (über via) nach vorn links aus (end).
+const SWIPE = {
+  limb: 3,
+  raised: new THREE.Vector3(-0.8, 2.0, 0.5),
+  via: new THREE.Vector3(-0.35, 1.55, 2.1),
+  end: new THREE.Vector3(0.35, 0.9, 2.0),
+  lift: 0.35, // so weit richtet er sich beim Ausholen auf
+  back: 0.3, // so schnell (s) ist die Hand danach wieder am Boden
+};
+// Sprung: beim Ausholen duckt er sich (crouch), im Flug greifen die Hände nach vorn (hands) und die Füße
+// ziehen nach (feet); bei der Landung sind alle schnell wieder am Boden (back, s).
+const LEAP = {
+  crouch: -0.2,
+  flightLift: 0.15,
+  hands: new THREE.Vector3(0.5, 1.0, 1.6),
+  feet: new THREE.Vector3(0.3, 0.3, -1.0),
+  back: 0.12,
+};
 
 // --- Farben -------------------------------------------------------------------------------------
 
@@ -149,9 +168,14 @@ export class GorillaModel {
         contact: new THREE.Vector3(), // wo sie gerade ist (Welt), auch im Schwung
         home: new THREE.Vector3(), // Ruhestellung in der Welt, jedes Bild neu
         error: 0,
-        swing: null, // { from, t, duration } während des Schwungs
+        swing: null, // { from, t, duration, silent } während des Schwungs
+        held: false, // gehört gerade dem Angriff: Der Gang lässt sie in Ruhe
       };
     });
+    this.attackFrom = new THREE.Vector3(); // wo die Faust beim Ausholen losging
+    this.attackLift = 0; // so weit richtet ihn der Angriff auf (oder duckt ihn, negativ)
+    this.attackJaw = 0;
+    this.lift = 0; // so hoch (m) ist er gerade in der Luft (Sprung)
 
     this.phase = 0; // Schrittzyklus: jede ganze Zahl ein voller Zyklus
     this.time = 0;
@@ -188,14 +212,19 @@ export class GorillaModel {
       limb.plant.y = this.terrain.heightAt(limb.plant.x, limb.plant.z);
       limb.contact.copy(limb.plant);
       limb.swing = null;
+      limb.held = false;
       limb.error = 0;
     }
+    this.lift = 0;
+    this.attackLift = 0;
+    this.attackJaw = 0;
   }
 
   /**
    * Einmal pro Bild. s: { position (Boden unter der Körpermitte), heading, speed, turnRate,
    * sit (0 = steht, 1 = sitzt), gesture ('look', 'sniff', 'rest', 'feed', 'alert', 'roar' oder null),
-   * lookAt (Punkt in der Welt, zu dem er schaut, oder null) }.
+   * lookAt (Punkt in der Welt, zu dem er schaut, oder null), attack (laufender Angriff aus gorilla.js:
+   * { kind, def, phase, t, lift } oder null) }.
    */
   update(dt, s) {
     this.time += dt;
@@ -205,6 +234,7 @@ export class GorillaModel {
     this.move = damp(this.move, clamp(s.speed / GORILLA.walkSpeed, 0, 1), 4, dt);
     this.run = damp(this.run, smoothstep(RUN.from, RUN.to, s.speed), 3, dt);
     this.updateGait(dt, s, sit);
+    this.updateAttack(s);
     this.updateGesture(dt, s, sit);
     this.updateBody(s, sit);
     this.updateLimbs(s, sit);
@@ -228,6 +258,7 @@ export class GorillaModel {
     let swinging = false;
     for (const limb of this.limbs) {
       this.homeOf(limb, s.position, s.heading, limb.home);
+      if (limb.held) continue;
       if (limb.swing) {
         swinging = true;
         continue;
@@ -247,6 +278,7 @@ export class GorillaModel {
     const lag = Math.max(RUN.lag, stride * 0.45);
 
     this.limbs.forEach((limb, k) => {
+      if (limb.held) return;
       if (!limb.swing && standing && rate > 0) {
         const offset = lerp(limb.offset, RUN.offsets[k], run);
         const liftOff = Math.floor(this.phase - offset - duty) > Math.floor(before - offset - duty);
@@ -274,10 +306,94 @@ export class GorillaModel {
       if (swing.t >= 1) {
         limb.plant.set(tx, ty, tz);
         limb.contact.copy(limb.plant);
+        if (!swing.silent) this.onFootfall?.(limb, limb.plant);
         limb.swing = null;
-        this.onFootfall?.(limb, limb.plant);
       }
     });
+  }
+
+  // --- Angriffe -----------------------------------------------------------------------------------
+
+  /**
+   * Haltung im Angriff: Beim Faustschlag hebt er die rechte Faust und schlägt im Bogen zu, beim Sprung
+   * duckt er sich, fliegt mit vorgestreckten Händen und landet. Gehörte eine Hand oder ein Fuß dem Angriff
+   * und ist er vorbei, kehrt sie im Schwung zum Boden zurück.
+   */
+  updateAttack(s) {
+    const a = s.attack;
+    let lift = 0;
+    let jaw = 0;
+    this.lift = a?.lift ?? 0;
+    if (a?.kind === 'swipe' && a.phase !== 'recover') {
+      const limb = this.limbs[SWIPE.limb];
+      if (!limb.held) {
+        limb.held = true;
+        limb.swing = null;
+        this.attackFrom.copy(limb.contact);
+      }
+      if (a.phase === 'windup') {
+        const k = smoothstep(0, 1, a.t / a.def.windup);
+        this.bodyPoint(s, SWIPE.raised, _end);
+        limb.contact.lerpVectors(this.attackFrom, _end, k);
+        lift = SWIPE.lift * k;
+        jaw = 0.2 * k;
+      } else {
+        const k = smoothstep(0, 1, a.t / a.def.active);
+        // Bogen: quadratische Kurve von oben über via nach end
+        this.bodyPoint(s, SWIPE.raised, _end);
+        this.bodyPoint(s, SWIPE.via, _mid);
+        this.bodyPoint(s, SWIPE.end, _target);
+        const u = 1 - k;
+        limb.contact.set(0, 0, 0).addScaledVector(_end, u * u).addScaledVector(_mid, 2 * u * k).addScaledVector(_target, k * k);
+        lift = SWIPE.lift * (1 - k) - 0.08 * k;
+        jaw = 0.45;
+      }
+    } else if (a?.kind === 'lunge') {
+      if (a.phase === 'windup') {
+        lift = LEAP.crouch * smoothstep(0, 1, a.t / a.def.windup);
+        jaw = 0.25;
+      } else if (a.phase === 'flight') {
+        for (const limb of this.limbs) {
+          limb.held = true;
+          limb.swing = null;
+          const local = limb.hand ? LEAP.hands : LEAP.feet;
+          _bend.set(local.x * limb.side, local.y + this.lift, local.z);
+          this.bodyPoint(s, _bend, limb.contact);
+        }
+        lift = LEAP.flightLift;
+        jaw = 0.55;
+      } else if (a.phase === 'active') {
+        lift = -0.1;
+        jaw = 0.3;
+      }
+    }
+    this.attackLift = lift;
+    this.attackJaw = jaw;
+    // Was der Angriff nicht mehr braucht, kehrt zum Boden zurück – nach dem Sprung alles auf einmal.
+    for (const limb of this.limbs) {
+      if (!limb.held) continue;
+      const busy = a && ((a.kind === 'swipe' && a.phase !== 'recover' && limb === this.limbs[SWIPE.limb]) || (a.kind === 'lunge' && a.phase === 'flight'));
+      if (busy) continue;
+      limb.held = false;
+      const back = a?.kind === 'lunge' || !a ? LEAP.back : SWIPE.back;
+      limb.swing = { from: limb.contact.clone(), t: 0, duration: back, silent: a?.kind === 'lunge' };
+    }
+  }
+
+  /** Punkt local am Körper (x links, y über dem Boden, z vorn) in der Welt – für Körper an s.position mit Blick s.heading. */
+  bodyPoint(s, local, out) {
+    const cos = Math.cos(s.heading);
+    const sin = Math.sin(s.heading);
+    return out.set(s.position.x + local.x * cos + local.z * sin, s.position.y + local.y, s.position.z - local.x * sin + local.z * cos);
+  }
+
+  /** Wo seine rechte Faust gerade ist (Welt) – damit trifft der Faustschlag. */
+  fistPoint(out) {
+    const end = this.limbs[SWIPE.limb].end.position;
+    const cos = Math.cos(this.group.rotation.y);
+    const sin = Math.sin(this.group.rotation.y);
+    const p = this.group.position;
+    return out.set(p.x + end.x * cos + end.z * sin, p.y + end.y, p.z - end.x * sin + end.z * cos);
   }
 
   /** Ruhestellung einer Gliedmaße in der Welt für einen Körper an position mit Blickrichtung heading. */
@@ -391,9 +507,15 @@ export class GorillaModel {
       const pulse = g < GRUNT[1] ? g / GRUNT[1] : g >= GRUNT[2] && g < GRUNT[3] ? (g - GRUNT[2]) / (GRUNT[3] - GRUNT[2]) : -1;
       if (pulse >= 0) jaw = Math.max(jaw, 0.13 * Math.sin(Math.PI * pulse));
     }
+    // Im Angriff: schneller aufrichten bzw. ducken, Maul aufgerissen
+    const attacking = s.attack != null;
+    if (attacking) {
+      lift = this.attackLift;
+      jaw = Math.max(jaw, this.attackJaw);
+    }
     this.headYaw = damp(this.headYaw, yaw, 3, dt);
     this.headPitch = damp(this.headPitch, pitch, 3, dt);
-    this.torsoLift = damp(this.torsoLift, lift, 2, dt);
+    this.torsoLift = damp(this.torsoLift, lift, attacking ? 12 : 2, dt);
     this.jawOpen = damp(this.jawOpen, jaw, 14, dt);
     this.feedLift = damp(this.feedLift, feed, 6, dt);
   }
@@ -448,7 +570,7 @@ export class GorillaModel {
     const right = terrain.heightAt(x - fz * 0.4, z + fx * 0.4);
     const slope = Math.atan2(front - back, 1.2) * (1 - 0.6 * sit);
     const tilt = Math.atan2(left - right, 0.8) * 0.5 * (1 - sit);
-    this.body.position.set(0, PIVOT + (front + back) / 2 - y + bob, 0);
+    this.body.position.set(0, PIVOT + (front + back) / 2 - y + bob + this.lift, 0);
     this.body.rotation.set(-slope, 0, tilt + sway);
 
     this.torso.position.set(this.pelvis.x, this.pelvis.y - PIVOT, this.pelvis.z);

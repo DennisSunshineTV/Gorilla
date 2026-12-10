@@ -160,7 +160,7 @@ export class Overlay {
       ? [`Gorilla   ${gorillaText(s.gorilla, p)}`, `KI        ${s.gorilla.senses.describe()}`, `Bedürfnis ${s.gorilla.brain.describeNeeds()}`]
       : [];
     return [
-      'GORILLA · Schritt 2.2',
+      'GORILLA · Schritt 2.3',
       `FPS       ${num(this.fps)} (${num(this.frameMs, 1)} ms)`,
       `Grafik    ${s.quality} · ${num(s.pixelRatio, 2)}× · ${s.renderWidth}×${s.renderHeight}`,
       `Zeichnen  ${s.calls} Aufrufe · ${num(s.triangles / 1000, 1)} Tsd. Dreiecke`,

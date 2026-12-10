@@ -86,7 +86,7 @@ export class GorillaSenses {
     return this.watched >= HUNT.noticed;
   }
 
-  /** Lässt dich gerade in Ruhe (nach dem Stellen, bis Schritt 2.3). */
+  /** Lässt dich gerade in Ruhe (nachdem er nicht an dich herankam). */
   get ignoring() {
     return this.time < this.ignoreUntil;
   }
@@ -143,7 +143,7 @@ export class GorillaSenses {
     }
     this.watched = this.watching ? this.watched + dt : Math.max(0, this.watched - dt);
 
-    if (state === 'hunt') {
+    if (state === 'hunt' || state === 'attack') {
       this.suspicion = 100;
     } else if (this.sinceStimulus > SUSPICION.hold) {
       this.suspicion = Math.max(0, this.suspicion - (state === 'search' ? SUSPICION.searchDecay : SUSPICION.decay) * dt);
