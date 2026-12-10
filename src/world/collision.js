@@ -1,6 +1,7 @@
 // Zusammenstöße ohne Physik-Bibliothek: Hindernisse sind Kreise (Baumstämme, große Felsen),
 // der Spieler ist ebenfalls ein Kreis. Ein Raster sorgt dafür, dass nur Hindernisse in der Nähe
-// geprüft werden. Hütten und andere Kästen kommen später dazu.
+// geprüft werden. Hütten und andere Kästen kommen später dazu. Niedrige Hindernisse (Felsen, Kiste)
+// tragen ihre Höhe h über dem Boden – so kann die Sicht über sie hinweggehen; Stämme haben keine.
 
 const CELL = 4; // Kantenlänge einer Rasterzelle in Metern; größer als jedes Hindernis plus Spieler
 

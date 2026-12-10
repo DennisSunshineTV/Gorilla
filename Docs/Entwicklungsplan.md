@@ -1,6 +1,6 @@
 # GORILLA – Projekt- und Entwicklungsplan
 
-**Stand:** 9. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Schritte 1.1 (Ego-Steuerung) und 1.2 (Gesundheit und Ausdauer) · **Als Nächstes:** 1.3 Interaktion und Taschenlampe
+**Stand:** 10. Dezember 2026 · **Version 3** · **Status:** in Arbeit · **Umgesetzt:** Phase 0 (Fundament, Testwald mit Admin-Grundlage, Klang) · Phase 1 (Ego-Steuerung, Gesundheit und Ausdauer, Interaktion und Taschenlampe, Schritte und Geräusche) · 2.1 (Platzhalter-Gorilla, Wegfindung, Patrouille im Revier) · 2.2 (Wahrnehmung, Verdacht, Wachsam, Suchend, Jagend) · **Als Nächstes:** 2.3 Erste Angriffe
 
 > **Grundlage:** Gorilla wird so gebaut wie dein Spiel **Abyssal** (`C:\Users\windo\Documents\React\MetalGear\MetalGear`): JavaScript, Three.js und Vite, direkt im Browser spielbar. Gorilla, Wald, Texturen, Geräusche und Musik entstehen aus Code. Gorilla bekommt dabei **eigenen Code**; Abyssal und deine anderen Projekte im React-Ordner dienen als Vorbild, einzelne bewährte Teile dürfen übernommen werden. Keine Unreal Engine, kein React. Die Versionen 1 (Unreal Engine 5) und 2 (React) dieses Plans sind verworfen.
 
@@ -363,15 +363,59 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
   - Ton: Keuchen nach Anstrengung, Herzschlag bei wenig Gesundheit, dumpfer Schlag und Pfeifen im Ohr bei Treffern. Danach klingt die Welt kurz dumpf, die eigenen Körpergeräusche bleiben klar. Neuer Lautstärkeregler „Effekte“.
   - Tod: Die Sicht sinkt zu Boden und kippt, das Herz wird langsamer und hört auf. Klick oder Leertaste beginnen gesund am Startpunkt neu.
   - Admin: Unverwundbar, Ausdauer unbegrenzt, „Schaden −25“, „Heilen“. Debug-Anzeige: Gesundheit, Ausdauer und Puls.
-- **1.3** Interaktion und Taschenlampe.
-- **1.4** Schritte und Geräusche; Lautstärke in der Debug-Anzeige sichtbar.
+- **1.3** *(fertig)* Interaktion und Taschenlampe.
+  - Interaktion: Ein kleiner Punkt in der Bildmitte zeigt, wohin du schaust. Liegt dort ein Gegenstand in Reichweite (gut 2 m), legt sich ein Ring um den Punkt, und darunter steht, was E tut, z. B. „Kiste öffnen“. Stämme und Felsen verdecken Gegenstände.
+  - Taschenlampe auf F: Das Licht kommt aus der rechten Hand und zielt mit leichter Verzögerung auf den angeschauten Punkt. Stämme werfen Schatten, im Nebel ist ein schwacher Schein zu sehen. Ganz nah an einer Fläche wird es gedämpft, damit nichts überstrahlt. Unter dichten Bäumen ist es ohne Lampe fast schwarz.
+  - Akku: 12 Minuten Licht. Unter 25 % wird das Licht schwächer, unter 12 % flackert es, leer geht es aus. Der Akku-Balken erscheint kurz nach dem Umschalten und dauerhaft bei wenig Akku (orange, kurz vor leer blinkend).
+  - Lager vor dem Startpunkt: Holzkiste mit Klappdeckel, darin Batterien (sie füllen den Akku; ist er noch voll, bleiben sie liegen), dazu eine Sturmlaterne auf einem Baumstumpf zum Löschen und Anzünden. Durch Kiste und Stumpf wächst kein Farn.
+  - Geräusche aus Code: Schalter der Lampe, Riegel, knarrender Deckel mit Anschlag, klappernde Batterien, Streichholz und Flamme, Löschen.
+  - Admin: Akku unbegrenzt, „Akku voll“, „Akku 10 %“, „Lager zurücksetzen“. Debug-Anzeige: Lampe mit Akku und Helligkeit, angeschauter Gegenstand mit Entfernung.
+  - Nach dem Tod ist alles wie beim Spielbeginn: Lampe aus, Akku voll, Kiste zu, Batterien drin, Laterne an.
+- **1.4** *(fertig)* Schritte und Geräusche; Lautstärke in der Debug-Anzeige sichtbar.
+  - Schritte klingen je nach Untergrund: Moos dumpf, Gras mit streifenden Halmen, Laub knisternd, dazu Erde und Fels. Der Untergrund kommt aus der Bodenfarbe unter den Füßen. Linker und rechter Fuß klingen leicht aus ihrer Richtung; schleichend wird der Fuß abgerollt und klingt weicher. Dazu Absprung und Landung (je härter, desto lauter).
+  - Beim Gehen und Sprinten knackt ab und zu ein Ast, auf Laub am häufigsten, beim Schleichen und Ducken nie.
+  - Jede Aktion meldet ein Geräusch für die KI: Ort und Reichweite in Metern. Startwerte bei Windstille: geduckt 2,5 m, schleichen 3, gehen 9, sprinten 20, jeweils mal Untergrund (Moos 0,7, Erde 0,9, Gras 1, Laub 1,25, Fels 1,3). Ast 18, Landung nach einem Sprung etwa 11, nach tiefem Sturz bis 30, Kiste 12, Absprung und Streichholz 4, Batterien und Laterne löschen 3, Schalter der Lampe 2, Keuchen nach Anstrengung bis 5. Die Werte stehen in Tabellen (`src/data/`).
+  - Wind überdeckt Geräusche: Bei starkem Wind sinkt jede Reichweite um bis zu 40 %.
+  - Wie laut man die eigenen Schritte hört, folgt denselben Tabellen. Gemessen und nach dem Gehör gewichtet: Gehen auf Gras liegt knapp unter dem Wind, Sprinten etwa 7 dB darüber, Schleichen etwa 10 dB darunter.
+  - Debug-Anzeige: Untergrund in der Spieler-Zeile, neue Zeile „Geräusch“ mit Hörweite, letztem Geräusch und Überdeckung durch Wind.
+  - Admin: „Als Ringe zeigen“ (jedes Geräusch als Ring auf dem Boden, so groß wie seine Reichweite; beim Gehen folgt ein Ring dem Spieler) und „Spieler unhörbar“.
+  - Auf dem jetzigen Gelände (höchstens 25° steil) gibt es nur Moos, Gras und Laub. Erde und Fels kommen erst an steileren Stellen vor, z. B. mit Felsen und Hängen in Phase 4.
 
 *Ergebnis:* Du läufst flüssig durch das Testgelände, und jede Aktion erzeugt ein messbares Geräusch.
 
 ### Phase 2 – Gorilla-KI (mit Platzhalter-Modell)
 
-- **2.1** Platzhalter-Gorilla aus Code, Wegfindung, Patrouille im Revier (Ruhig).
-- **2.2** Wahrnehmung und Verdachtswert: Wachsam, Suchend, Jagend.
+- **2.1** *(fertig)* Platzhalter-Gorilla aus Code, Wegfindung, Patrouille im Revier (Ruhig).
+  - Modell aus einfachen Formen: glatter Rumpf mit Nackenbuckel, Kopf mit Scheitelkamm, Überaugenwulst, Schnauze und beweglichem Kiefer, sich verjüngende Arme und Beine, Fäuste und Füße. Dunkles Fell mit Strichstruktur, silberner Sattel, rotbraune Kappe. 17 Teile, gut 13 000 Dreiecke.
+  - Gang: Knöchelgang, Hände und Füße setzen nacheinander auf (Fuß, Hand, Fuß, Hand). Was aufsetzt, bleibt fest am Boden und folgt dem Gelände; Arme und Beine beugen sich per Zwei-Knochen-IK. Der Körper neigt sich mit dem Hang, wippt, schwankt leicht und atmet. Im Stehen setzt er die Füße nach, wenn er sich dreht.
+  - Gesten: Umschauen, Schnüffeln mit tiefem Kopf, Sitzen und Ruhen, Fressen (Hand zum Mund, Kauen).
+  - Maße: etwa 1,85 m Schulterhöhe auf allen vieren, 1,2 m/s Gehtempo. Gegen Stämme und Felsen zählt sein Körper als Kreis mit 0,55 m Radius; den Spieler schiebt er mit zwei Kreisen (Brust und Hüfte) beiseite.
+  - Wegfindung: Raster mit 0,5-m-Feldern über die ganze Karte (640 × 640). Stämme, Felsen und Lager sind mit seinem Körperradius als Abstand gesperrt. A* mit acht Richtungen, ohne Ecken zu schneiden, danach geglättet. Zwischen zwei Stämmen braucht er 1,6 bis 2,1 m Platz, der Spieler 0,7 m. Bleibt er hängen, sucht er einen neuen Weg; nach drei Versuchen gibt er das Ziel auf.
+  - Revier: 80 bis 105 m vom Start im dichtesten Waldstück. Darin Nest, zwei Futterplätze, Aussichtspunkt auf der höchsten Stelle und drei Streifpunkte am Rand – alle mindestens 55 m vom Start, vom Nest aus erreichbar und aus dem Welt-Seed berechnet.
+  - Verhalten „Ruhig“: Hunger, Müdigkeit und Unruhe wachsen mit der Zeit. Er wählt den Ort, der das größte Bedürfnis stillt, nahe Orte etwas lieber, mit etwas Zufall und nie zweimal hintereinander denselben. Dort frisst er (35–65 s), ruht (50–90 s), hält Ausschau (15–25 s) oder schnüffelt (10–16 s). Unterwegs bleibt er manchmal stehen und schaut sich um. Im Zeitraffer über 4½ Stunden verbringt er gut 40 % der Zeit an einem Ort, und in 90 % der Entscheidungen wählt er den Ort mit dem größten Bedürfnis.
+  - Klang: schwere Schritte mit dem Untergrund, Schnauben, Brummen beim Fressen und Ruhen, Schnüffeln, Kauen, Hinsetzen. Alles kommt räumlich aus seiner Richtung (HRTF) und wird mit der Entfernung leiser und dumpfer. Gemessen und nach dem Gehör gewichtet: Ein Schritt auf Moos ist in 10 m etwa so laut wie der Wind, in 25 m so laut wie der eigene Schritt beim Gehen. Seine Geräusche erscheinen auch im Geräuschsystem (Quelle „Gorilla“, rote Ringe).
+  - Nähe: Unter 16 m bebt die Sicht bei jedem seiner Schritte leicht, am stärksten unter 2 m (nicht im Flugmodus).
+  - Debug-Anzeige (nur Entwicklungsversion): Zeile „Gorilla“ mit Zustand, Tätigkeit, Entfernung und Richtung, Zeile „Bedürfnis“.
+  - Admin: „KI-Anzeige“ (Weg, Reviergrenze, Orte, Beschriftung mit Zustand und Bedürfnissen), „Gorilla anhalten“, „Zum Gorilla“, „Gorilla zu mir“, „Nächstes Ziel“. Jede Entscheidung steht mit Grund in der Konsole.
+  - Nach dem Tod des Spielers sitzt er wieder im Nest. Auf den Spieler reagiert er noch nicht – das kommt mit 2.2.
+- **2.2** *(fertig)* Wahrnehmung und Verdachtswert: Wachsam, Suchend, Jagend.
+  - Sehen: voll bis 60° neben der Blickrichtung, aus dem Augenwinkel bis 110° (dort vor allem Bewegung). Die Sichtlinie führt von seinen Augen zum Kopf des Spielers. Stämme, Felsen und Hügel verdecken, über niedrige Felsen und die Kiste sieht er hinweg.
+  - Reichweite nach Licht: im Mondlicht offen 30 m, unter dichten Bäumen 11 m. Geduckt ×0,5, schleichend ×0,85, stillstehend ×0,7. Farne verdecken bis 40 %, stehend weniger. Lampe an: 55 m, angeleuchtet 80 m, mit schwachem Akku weniger. Im Schein der Laterne bis 32 m. Nebel begrenzt alles, bei der üblichen Dichte auf 80 m.
+  - Erkennen baut sich auf: Je deutlicher er dich sieht (nah, mitten im Blick, in Bewegung, im Licht), desto schneller, bei hohem Verdacht noch schneller. Ohne Sicht verblasst es. Gemessen: gehend aus 15 m nach 1,2 s erkannt, aus 25 m nach 2,8 s, geduckt und still aus 15 m gar nicht.
+  - Hören: alle Geräusche aus dem Geräuschsystem (1.4) in ihrer Reichweite; Wind überdeckt sie, seine eigenen zählen nicht. Die Richtung hört er ungenau, bis 12 % der Entfernung daneben.
+  - Verdacht 0–100: Ein Geräusch bringt +10 bis +35 je nach Nähe, Sehen ohne Erkennen bis +50 pro Sekunde. Wachsam ab 15, Suchend ab 55, Ruhig unter 8. Nach dem letzten Hinweis hält er 4 s, dann sinkt er um 5 pro Sekunde, beim Suchen um 1.
+  - Wachsam: Er erstarrt (Reaktionszeit 0,8 s), dreht sich zur Quelle und grunzt (höchstens alle 6 s). Dann schaut und schnüffelt er im Wechsel. Suchen geht er frühestens nach 1,2 s Lauschen.
+  - Suchend (1,5 m/s): zur letzten bekannten Stelle, dort umschauen und schnüffeln. Dann folgt er frischen Fußspuren: alle 1,2 m eine, er riecht sie bis 4 m weit, 75 s lang. Ohne Spur prüft er bis zu vier Verstecke in 4 bis 14 m (Stämme, Farne, dichter Wald). Nach 45 s ohne Hinweis gibt er auf.
+  - Jagend, Anschleichen (0,9 m/s, leise Schritte): Der Weg führt über eine Deckungskarte. Sie teilt den Blick des Spielers in 720 Richtungen, und Stämme und Felsen werfen Sichtschatten. Felder im Blick kosten bis zu 6-mal mehr Weg. Ziel ist 2,5 m hinter dem Spieler. Neu plant er nur bei neuer Information; seine Augen bleiben beim Spieler. Ab 8 m stürmt er los.
+  - Jagend, Verfolgen (5 m/s im Galopp, lautere Schritte, Keuchen): Er brüllt (höchstens alle 8 s), steht 1,4 s und stürmt los. Er läuft dorthin, wo der Spieler gleich sein wird (bis 1,2 s voraus, aus der Nähe weniger). Ohne Sicht folgt er dem Gehörten. Auslöser: Der Spieler sieht ihn 0,5 s lang an, während er den Spieler sieht. Oder der Spieler sprintet davon (schneller als 4,5 m/s). Oder er ist auf 8 m heran.
+  - Verlieren: 3 s ohne Sehen und Hören, beim Anschleichen erst am Ziel oder nach 40 s. Dann sucht er dort, wo der Spieler hinwollte, oder dort, wo er ihn zuletzt gehört hat.
+  - Bis 2.3 stellt er dich, statt anzugreifen: Er hält etwa 2,6 m vor dem Spieler (sein Bremsweg ist eingerechnet), droht 4–6 s und lässt den Spieler danach 30 s in Ruhe.
+  - Schwierigkeit (`src/data/difficulty.js`), jeweils Leicht/Normal/Schwer/Albtraum: Sinne ×0,7/1/1,25/1,5, Reaktionszeit ×1,4/1/0,7/0,5, Verfolgungsdauer ×0,6/1/1,5/2.
+  - Taschenlampe: Für die Lampe ist der Gorilla eine Fläche wie ein Stamm. Aus der Nähe leuchtet sie gedämpft und zielt auf ihn.
+  - Klang: Grunzen; Brüllen aus zwei verstimmten, übersteuerten Stimmen mit zwei Formanten und Grollen darunter; Keuchen im Galopp. Rufe werden mit der Entfernung langsamer leiser als Schritte. Das Brüllen ist bis 25 m deutlich lauter als der Wind und auf 60 m noch etwa so laut, das Grunzen auf 40 m.
+  - Debug-Anzeige: Zeile „KI“ mit Verdacht, Erkennen, Sehen, Hören und Schwierigkeit (nur Entwicklungsversion).
+  - Admin: Die KI-Anzeige zeigt Blickfeld, Hörweite, Gehörtes, die letzte bekannte Stelle, Verstecke und Fußspuren. Dazu „Spieler unsichtbar“, „Zustand erzwingen“ und die Schwierigkeit. Jeder Zustandswechsel steht mit Grund in der Konsole.
+  - Test: 69 Prüfungen im Browser (Sinne, Zustände, Jagd, Admin, Anzeige, Leistung). Das Ruhig-Verhalten ist unverändert (23 Prüfungen), dazu kommt ein Logiktest ohne Browser. Die KI braucht je Bild im Mittel 0,2 ms.
 - **2.3** Erste Angriffe (Faustschlag, Anspringen) mit Sichtlinienprüfung; Tod und Neustart des Spielers.
 - **2.4** Verletzt, Rückzug und Spannungs-Regler (Schaden zunächst per Cheat).
 
@@ -393,7 +437,7 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
 - **4.3** Tag-Nacht-Wechsel.
 - **4.4** Wetter: Regen, Nebel, Gewitter, Wind, Sturm, dunkle Nächte – mit Wirkung auf Sicht und Gehör.
 - **4.5** Spuren und Hinweise: vom Gorilla laufend hinterlassen und von Hand platziert (zerstörte Hütten, beschädigte Fahrzeuge, umgeworfene Bäume).
-- **4.6** Verstecke, zerstörbare Türen und Zäune, umwerfbare Objekte.
+- **4.6** Verstecke, zerstörbare Türen und Zäune, umwerfbare Objekte. Ein natürliches Versteck sind die tief hängenden Äste großer Fichten. Steht man darunter, verdecken sie bisher die ganze Sicht. Das wird hier gelöst, z. B. mit Ducken oder Ästen, die beim Hindurchgehen nachgeben.
 
 ### Phase 5 – Gorilla final
 
@@ -412,7 +456,7 @@ Jeder Schritt ist ein eigener Durchlauf nach Abschnitt 11. Die Schritte spätere
 
 ### Phase 7 – Sound und Atmosphäre
 
-Den Wind gibt es seit Schritt 0.3, Schritte und andere Geräusche des Spielers ab Phase 1.
+Den Wind gibt es seit Schritt 0.3, Schritte und andere Geräusche des Spielers seit Schritt 1.4.
 
 - **7.1** Klangwelt per Web Audio: Wind, Regen, Gewitter, Vögel, die verstummen, wenn der Gorilla nahe ist, schwere Schritte, knackende Äste, Brüllen; Dämpfung durch Wände.
 - **7.2** Musik, die sich nach der Bedrohung richtet.
@@ -482,5 +526,37 @@ Deine Rückmeldungen arbeite ich jederzeit ein, auch rückwirkend. Wo du sonst e
 - **Steuerung (1.1):** Ducken auf C statt Strg, weil Strg+W im Browser den Tab schließt und sich das nicht verhindern lässt. Schleichen auf Alt (mit dem Daumen gut erreichbar). Ducken schaltet um, statt gehalten zu werden.
 - **Gesundheit (1.2):** Wunden heilen von selbst nur bis 60 %. So bleiben Verbandszeug und Erste-Hilfe-Kasten (3.4) wichtig. Nach dem Tod geht es vorerst gesund am Startpunkt weiter; Speicherstände kommen mit Phase 6.
 - **HUD (1.2):** Volle Balken blenden sich aus, damit im dunklen Wald wenig vom Bild ablenkt.
+- **Taschenlampe (1.3):** Das Spiel beginnt mit ausgeschalteter Lampe und vollem Akku. Der Akku lädt sich nicht von selbst auf. Batterien sind ein knappes Gut, das man in der Welt findet; ab Schritt 3.3 kommen sie ins Inventar. Bis dahin legt man gefundene Batterien sofort ein, bei vollem Akku bleiben sie liegen.
+- **Akku-Anzeige (1.3):** Der Akku-Balken erscheint nur kurz nach dem Umschalten und dauerhaft bei wenig Akku – wie die anderen Balken soll er im Dunkeln nicht ständig ablenken.
+- **Geräuschwerte (1.4):** Reichweiten in Metern bei Windstille, als Startwerte. Sie werden mit der KI in Phase 2 nachjustiert und stehen in `src/data/noise.js` und `src/data/surfaces.js`.
+- **Untergrund (1.4):** Der Untergrund kommt aus derselben Rechnung wie die Bodenfarbe. Was man sieht, bestimmt also, wie es klingt und wie weit es zu hören ist.
+- **Äste (1.4):** Beim Schleichen und Ducken knackt nie ein Ast. Wer sich die Mühe macht, soll sich auf die Stille verlassen können.
+- **Wind und Wetter (1.4):** Wind verkürzt jede Reichweite um bis zu 40 %. Ab Phase 2 gilt das auch für die Geräusche des Gorillas, ab 4.4 kommen Regen und Gewitter dazu.
+- **Keuchen (1.4):** Erschöpft keucht man hörbar (bis 5 m), auch im Versteck. Wer sich verstecken will, sollte vorher nicht sprinten.
+- **Hören wie die KI (1.4):** Die Lautstärke der eigenen Schritte folgt denselben Tabellen wie die Reichweiten. So lernt man mit den Ohren, was der Gorilla hört.
+- **Unhörbar (1.4):** Der Admin-Schalter wirkt nur auf die KI. Die eigenen Schritte bleiben zu hören.
+- **Wegfindung (2.1):** Raster mit 0,5-m-Feldern. Mit 1-m-Feldern brauchte er 2,1 bis 3,1 m breite Lücken und lief fast 20 % Umweg. Mit 0,5 m sind es 1,6 bis 2,1 m, bei etwa 2 ms Rechenzeit je Weg. Wo er nicht durchpasst, du aber schon, entstehen Verstecke.
+- **Revier (2.1):** 80 bis 105 m vom Start, kein Ort näher als 55 m. So steht er nicht gleich am Anfang vor dir, ist aber bald zu hören. Die Orte ergeben sich aus dem Welt-Seed und liegen in jedem Spiel an derselben Stelle.
+- **Tagesablauf (2.1):** Bedürfnisse statt einer festen Runde. Raten und Dauern sind per Zeitraffer so abgestimmt, dass die Bedürfnisse im Mittel bei 30 bis 55 % liegen und selten voll sind. So entscheidet das größte Bedürfnis, nicht der Zufall. Gut 40 % der Zeit ist er an einem Ort, sonst unterwegs.
+- **Klang des Gorillas (2.1):** Räumlich per HRTF, damit man ihn mit Kopfhörern auch vorn und hinten orten kann. Die Lautstärke folgt dem Grundsatz „Man hört ihn, bevor man ihn sieht“: Ein Schritt ist in 25 m so laut wie der eigene Schritt beim Gehen, also weiter zu hören, als die Lampe reicht.
+- **Beben (2.1):** Seine Schritte lassen die Sicht ab 16 m leicht beben, am stärksten unter 2 m. Im Flugmodus nicht, damit man ihn ruhig ansehen kann.
+- **Nur in der Entwicklungsversion (2.1):** Wo der Gorilla ist und was er vorhat (Debug-Zeilen, KI-Anzeige, Meldungen in der Konsole), gibt es nur dort. In der veröffentlichten Fassung wäre das ein Cheat.
+- **Neustart (2.1):** Nach dem Tod sitzt der Gorilla wieder in seinem Nest, wie bei Spielbeginn.
+- **Noch ohne Wahrnehmung (2.1):** Bis Schritt 2.2 beachtet er den Spieler nicht. Nur Durchgehen verhindert sein Körper schon jetzt.
+- **Stellen statt Angreifen (2.2):** Bis Schritt 2.3 kann er nicht angreifen. Hat er dich gestellt, droht er 4 bis 6 s und lässt dich danach 30 s in Ruhe. So endet jede Jagd sauber und ist schon jetzt testbar.
+- **Wer nicht da ist (2.2):** Im Flugmodus und nach dem Tod nimmt er den Spieler nicht wahr. Sonst würde man ihn beim Ansehen aus der Luft aufscheuchen.
+- **Fairness (2.2):** Er weiß nur, was er gesehen, gehört oder gerochen hat. Auch bei der Jagd läuft er zur gesehenen oder gehörten Stelle, nie zur echten Position.
+- **Hören (2.2):** Ein Geräusch bringt +10 (am Rand seiner Hörweite) bis +35 (direkt neben ihm). Ein einzelner Schritt macht ihn wachsam, erst weitere lassen ihn suchen. Nach dem Umdrehen lauscht er mindestens 1,2 s: Wer dann still ist, hat eine Chance.
+- **Deckung (2.2):** Farne verdecken, geduckt mehr als stehend. Felsen und die Kiste zählen mit ihrer Höhe: Über niedrige sieht er hinweg, hinter hohen bist du versteckt.
+- **Erkennen (2.2):** Bei hohem Verdacht erkennt er dich schneller, bis doppelt so schnell. Wer ihn schon aufgeschreckt hat, hat weniger Zeit.
+- **Spuren (2.2):** Fußspuren riecht er nur bis 4 m. Er muss erst in ihre Nähe kommen; Riechen über große Entfernung wäre Schummeln.
+- **Bemerkt (2.2):** Er merkt, dass du ihn ansiehst, wenn er dich sieht und du ihn 0,5 s lang anschaust – nur so weit, wie du ihn selbst sehen kannst. Dann hört das Anschleichen auf: Er brüllt und stürmt los.
+- **Brüllen (2.2):** Vor dem Losstürmen brüllt er und steht 1,4 s, höchstens alle 8 s. Das ist der Moment zum Weglaufen.
+- **Kontakt (2.2):** Kontakt heißt Sehen oder Hören. Beim Verfolgen verliert er dich nach 3 s ohne beides; wer laut davonrennt, hat ihn weiter auf den Fersen. Beim Anschleichen verliert er dich erst am Ziel oder nach 40 s, denn hinter Bäumen sieht er dich dort mit Absicht nicht.
+- **Anschleichen (2.2):** Er plant nur bei neuer Information neu, damit er nicht hin und her schwankt. Seine Augen bleiben dabei beim Spieler.
+- **Stehenbleiben (2.2):** Er hält an, sobald sein Bremsweg bis etwa 2,6 m vor dir reicht. Vorher rannte er in dich hinein. Im Galopp kommt er schneller auf Tempo als im Gehen, damit der Angriff nach dem Brüllen wuchtig wirkt.
+- **Taschenlampe (2.2):** Für die Lampe ist der Gorilla eine Fläche wie ein Stamm. Aus der Nähe leuchtet sie gedämpft, sonst wäre er aus 2 m nur ein weißer Fleck.
+- **Rufe (2.2):** Grunzen und Brüllen werden mit der Entfernung langsamer leiser als Schritte: Bis 15 m bleiben sie voll laut, danach nehmen sie wie Schritte ab, und sie verlieren ihre Höhen langsamer. Mit der Abnahme der Schritte lag das Brüllen schon auf 25 m unter dem Wind. Aus der Nähe ändert sich nichts, lauter ginge es dort nicht.
+- **Schwierigkeit (2.2):** Startwerte siehe 2.2. Bis zum Hauptmenü (Phase 6) gilt „Normal“. Schaden, Ressourcen und Lernen kommen mit den Schritten, die sie brauchen.
 
 **Später zu klären:** Technik für den Multiplayer, Story und Setting, Adresse der Veröffentlichung.

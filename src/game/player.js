@@ -16,7 +16,7 @@ const MAX_FALL_SPEED = 50;
 const JUMP_SPEED = 5; // ergibt knapp 70 cm Sprunghöhe
 const JUMP_BUFFER = 0.15; // so lange vor der Landung gedrückt zählt der Sprung trotzdem (Sekunden)
 const COYOTE_TIME = 0.1; // so lange nach dem Verlassen einer Kante darf man noch abspringen
-const RADIUS = 0.35; // Körper als Kreis von oben gesehen
+export const PLAYER_RADIUS = 0.35; // Körper als Kreis von oben gesehen
 const EYE = { stand: 1.7, crouch: 1.05 }; // Augenhöhe in Metern
 const STEEP = 0.6; // ab dieser Steigung bergauf wird man langsamer
 const SNAP_DOWN = 0.45; // bergab bis zu dieser Stufe am Boden bleiben, statt kurz abzuheben
@@ -158,7 +158,7 @@ export class Player {
     for (let i = 0; i < substeps; i++) {
       this.position.x += (this.velocity.x * dt) / substeps;
       this.position.z += (this.velocity.z * dt) / substeps;
-      this.collision.resolveCircle(this.position, RADIUS, this.velocity);
+      this.collision.resolveCircle(this.position, PLAYER_RADIUS, this.velocity);
     }
     this.position.x = clamp(this.position.x, -this.limit, this.limit);
     this.position.z = clamp(this.position.z, -this.limit, this.limit);

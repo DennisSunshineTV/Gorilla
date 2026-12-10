@@ -24,8 +24,10 @@ const TREE_CELL = 3.6; // Rasterweite der Baumverteilung: höchstens ein Baum pr
 const ROCK_CELL = 9;
 const GROUND_CELL = 1;
 const GRID = 8; // Suchzellen für Farne und Gras
+const PLANT_REACH = [0.94, 0.5]; // so weit reichen Farne (0) und Gras (1) bei Größe 1 zur Seite (Meter)
 const UPDATE_DISTANCE = 2; // neu einteilen, wenn sich die Kamera so weit bewegt hat
 const TREE_SWAY = { height: TREE_SWAY_HEIGHT, bend: 0.35, flutter: 0.04 };
+const FERN_COVER = { radius: 1.2, full: 1 }; // Farne in diesem Umkreis verdecken; ab dieser Summe gilt es als dicht
 
 const ROCK_COLOR = new THREE.Color('#5f605b');
 const MOSS_COLOR = new THREE.Color('#3b4a2e');
@@ -41,7 +43,7 @@ export class Forest {
     this.group = new THREE.Group();
     this.group.name = 'Wald';
     this.detail = DETAIL.mittel;
-    this.colliders = []; // Stämme und große Felsen als Kreise { x, z, r } – für Zusammenstöße ab Phase 1
+    this.colliders = []; // Stämme und große Felsen als Kreise { x, z, r } – Felsen mit Höhe h über dem Boden
     this.stats = { trees: 0, near: 0, far: 0, ground: 0, rocks: 0 };
     this.lastX = Infinity;
     this.lastZ = Infinity;
@@ -135,7 +137,8 @@ export class Forest {
         position.set(rock.x, this.terrain.heightAt(rock.x, rock.z) - sink, rock.z);
         mesh.setMatrixAt(k, matrix.compose(position, rotation.setFromEuler(euler), scale));
         mesh.setColorAt(k, tint.setScalar(0.8 + random() * 0.35));
-        if (rock.size > 0.6) this.colliders.push({ x: rock.x, z: rock.z, r: rock.size * 0.8 });
+        // h: wie hoch er über den Boden ragt – über kleine Felsen hinweg kann man sehen
+        if (rock.size > 0.6) this.colliders.push({ x: rock.x, z: rock.z, r: rock.size * 0.8, h: Math.max(0.2, scale.y * 0.95 - sink) });
       });
       mesh.name = 'Felsen';
       mesh.castShadow = true;
@@ -347,6 +350,44 @@ export class Forest {
       mesh.castShadow = false; // kleine Pflanzen werfen keine Schatten – spart Rechenzeit
       return mesh;
     });
+  }
+
+  /**
+   * Entfernt Farne und Gras, die in den Kreis um (x, z) hineinragen würden – z. B. dort, wo eine Kiste
+   * steht. Farne reichen weiter als Gras; mit den Spitzen dürfen sie den Rand etwas berühren.
+   */
+  clearGround(x, z, radius) {
+    const g = this.ground;
+    const outer = radius + PLANT_REACH[0] * 1.3; // der größte Farn
+    const toCell = (v) => clamp(Math.floor((v + this.half) / GRID), 0, g.gridSize - 1);
+    for (let cz = toCell(z - outer); cz <= toCell(z + outer); cz++) {
+      for (let cx = toCell(x - outer); cx <= toCell(x + outer); cx++) {
+        const k = cz * g.gridSize + cx;
+        g.grid[k] = g.grid[k].filter((i) => Math.hypot(g.x[i] - x, g.z[i] - z) >= radius + PLANT_REACH[g.kind[i]] * g.size[i] * 0.75);
+      }
+    }
+    this.dirty = true;
+  }
+
+  /**
+   * Wie dicht Farne um (x, z) stehen: 0 = keine, 1 = mitten im dichten Farn. Nahe Farne zählen mehr, große
+   * mehr als kleine; Gras ist zu niedrig, um jemanden zu verdecken. Für die Wahrnehmung des Gorillas.
+   */
+  coverAt(x, z) {
+    const g = this.ground;
+    const { radius, full } = FERN_COVER;
+    const toCell = (v) => clamp(Math.floor((v + this.half) / GRID), 0, g.gridSize - 1);
+    let sum = 0;
+    for (let cz = toCell(z - radius); cz <= toCell(z + radius); cz++) {
+      for (let cx = toCell(x - radius); cx <= toCell(x + radius); cx++) {
+        for (const i of g.grid[cz * g.gridSize + cx]) {
+          if (g.kind[i] !== 0) continue;
+          const d = Math.hypot(g.x[i] - x, g.z[i] - z);
+          if (d < radius) sum += g.size[i] * (1 - d / radius);
+        }
+      }
+    }
+    return Math.min(1, sum / full);
   }
 
   updateGround(px, pz) {

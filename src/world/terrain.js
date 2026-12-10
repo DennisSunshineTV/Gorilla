@@ -1,4 +1,5 @@
-// Gelände: Höhenfeld aus Rauschen, eingefärbt nach Moos, Gras, Laub, Erde und Fels.
+// Gelände: Höhenfeld aus Rauschen, eingefärbt nach Moos, Gras, Laub, Erde und Fels. Dieselbe Mischung
+// sagt auch, auf welchem Untergrund man steht – so klingen die Schritte, wie der Boden aussieht.
 import * as THREE from 'three';
 import { clamp, fbm2, lerp, noise2, smoothstep } from '../core/math.js';
 import { canvasTexture, pixelCanvas } from '../core/textures.js';
@@ -36,6 +37,38 @@ export class Terrain {
     return Math.hypot(dx, dz) / (2 * e);
   }
 
+  /**
+   * Anteile der Bodenschichten an der Stelle (x, z), je 0 … 1: Gras-Flecken, Laub, Erde an Hängen und
+   * Fels an steilen Stellen; darunter liegt überall Moos. slope: 1 − Höhe der Flächennormalen (0 = flach).
+   */
+  groundLayers(x, z, slope) {
+    const s = this.seed;
+    const patches = fbm2(x * 0.025, z * 0.025, 3, s + 50) * 0.5 + 0.5;
+    const litter = noise2(x * 0.09, z * 0.09, s + 60) * 0.5 + 0.5;
+    return {
+      grass: smoothstep(0.45, 0.72, patches),
+      litter: smoothstep(0.5, 0.85, litter) * 0.65,
+      soil: smoothstep(0.06, 0.18, slope) * 0.7,
+      rock: smoothstep(0.2, 0.36, slope),
+    };
+  }
+
+  /** Untergrund an der Stelle (x, z): 'moss', 'grass', 'litter', 'soil' oder 'rock' – was dort überwiegt. */
+  surfaceAt(x, z) {
+    const gradient = this.slopeAt(x, z);
+    const layer = this.groundLayers(x, z, 1 - 1 / Math.sqrt(1 + gradient * gradient));
+    // Die Schichten liegen übereinander wie beim Färben: Jede verdeckt einen Teil der darunterliegenden.
+    const rock = layer.rock;
+    const soil = layer.soil * (1 - rock);
+    const rest = 1 - rock - soil;
+    const litter = layer.litter * rest;
+    const grass = layer.grass * (rest - litter);
+    const shares = { rock, soil, litter, grass, moss: rest - litter - grass };
+    let best = 'moss';
+    for (const name in shares) if (shares[name] > shares[best]) best = name;
+    return best;
+  }
+
   rawHeight(x, z) {
     const s = this.seed;
     let h = fbm2(x * 0.006, z * 0.006, 4, s) * 16; // große, sanfte Hügel
@@ -60,12 +93,11 @@ export class Terrain {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const slope = 1 - normals.getY(i); // 0 = flach, größer = steiler
-      const patches = fbm2(x * 0.025, z * 0.025, 3, s + 50) * 0.5 + 0.5;
-      const litter = noise2(x * 0.09, z * 0.09, s + 60) * 0.5 + 0.5;
-      color.copy(PALETTE.moss).lerp(PALETTE.grass, smoothstep(0.45, 0.72, patches));
-      color.lerp(PALETTE.litter, smoothstep(0.5, 0.85, litter) * 0.65);
-      color.lerp(PALETTE.soil, smoothstep(0.06, 0.18, slope) * 0.7);
-      color.lerp(PALETTE.rock, smoothstep(0.2, 0.36, slope));
+      const layer = this.groundLayers(x, z, slope);
+      color.copy(PALETTE.moss).lerp(PALETTE.grass, layer.grass);
+      color.lerp(PALETTE.litter, layer.litter);
+      color.lerp(PALETTE.soil, layer.soil);
+      color.lerp(PALETTE.rock, layer.rock);
       const shade = 0.9 + noise2(x * 0.5, z * 0.5, s + 70) * 0.1; // leichte Helligkeitsschwankung
       colors[i * 3] = color.r * shade;
       colors[i * 3 + 1] = color.g * shade;

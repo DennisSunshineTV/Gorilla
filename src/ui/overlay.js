@@ -6,14 +6,17 @@ function createHints(admin) {
   const move =
     '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gehen · <kbd>Shift</kbd> sprinten · ' +
     '<kbd>Alt</kbd> schleichen · <kbd>C</kbd> ducken · <kbd>Leertaste</kbd> springen';
+  const act = '<kbd>F</kbd> Taschenlampe · <kbd>E</kbd> benutzen, was du ansiehst';
   return {
     click:
       '<b>Klicke ins Bild</b>, um dich mit der Maus umzusehen.<br>' +
       `<span class="sub">${move}</span><br>` +
+      `<span class="sub">${act}</span><br>` +
       `<span class="sub"><kbd>Esc</kbd> Maus freigeben · ${keys}</span>`,
     drag:
       'Halte die <b>linke Maustaste</b> gedrückt und bewege die Maus, um dich umzusehen.<br>' +
       `<span class="sub">${move}</span><br>` +
+      `<span class="sub">${act}</span><br>` +
       `<span class="sub">${keys}</span>`,
   };
 }
@@ -43,6 +46,41 @@ function vitalsText(v) {
   ].join(' · ');
 }
 
+/** Taschenlampe: an oder aus, Akku und wie hell sie gerade leuchtet (flackert sie, springt der Wert). */
+function flashlightText(f) {
+  const parts = [f.on ? 'an' : 'aus', `Akku ${Math.ceil(f.battery)} %`];
+  if (f.on) parts.push(`Licht ${Math.round(f.level * 100)} %`);
+  if (f.infinite) parts.push('unbegrenzt');
+  return parts.join(' · ');
+}
+
+/**
+ * Geräusche: wie weit der Spieler gerade zu hören ist, sein letztes Geräusch mit dessen Reichweite und
+ * um wie viel der Wind alle Reichweiten verkürzt.
+ */
+function noiseText(n) {
+  if (n.silent) return 'unhörbar (Admin)';
+  const parts = [n.heard >= 0.1 ? `hörbar ${num(n.heard, 1)} m` : 'still'];
+  if (n.last && n.time - n.last.time < 3) parts.push(`zuletzt ${n.last.label} (${num(n.reach(n.last), 1)} m)`);
+  if (n.masking >= 0.005) parts.push(`Wind −${num(n.masking * 100)} %`);
+  return parts.join(' · ');
+}
+
+/** Gorilla: was er tut, wie weit weg und in welcher Richtung vom Spieler aus (Himmelsrichtung). */
+function gorillaText(gorilla, from) {
+  const p = gorilla.position;
+  const dx = p.x - from.x;
+  const dz = p.z - from.z;
+  const bearing = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360; // im Uhrzeigersinn ab Norden (−Z)
+  const frozen = gorilla.frozen ? ' · angehalten' : '';
+  return `${gorilla.brain.describe()}${frozen} · ${num(Math.hypot(dx, dz))} m ${COMPASS[Math.round(bearing / 45) % 8]}`;
+}
+
+/** Angeschauter Gegenstand: was E tut und wie weit er weg ist. */
+function targetText(interaction) {
+  return interaction.prompt ? `${interaction.prompt} · ${num(interaction.distance, 1)} m` : '–';
+}
+
 function box(className) {
   const el = document.createElement('div');
   el.className = className;
@@ -52,6 +90,7 @@ function box(className) {
 export class Overlay {
   constructor(root, { admin = false } = {}) {
     this.hints = createHints(admin);
+    this.showGorilla = admin; // wo der Gorilla ist, zeigt nur die Entwicklungsversion – sonst wäre F3 ein Cheat
     this.hint = box('hint');
     this.toastBox = box('toast');
     this.debug = box('debug');
@@ -117,8 +156,11 @@ export class Overlay {
     const p = s.position;
     const f = s.forest;
     const heading = Math.round(s.heading) % 360;
+    const gorilla = this.showGorilla
+      ? [`Gorilla   ${gorillaText(s.gorilla, p)}`, `KI        ${s.gorilla.senses.describe()}`, `Bedürfnis ${s.gorilla.brain.describeNeeds()}`]
+      : [];
     return [
-      'GORILLA · Schritt 1.2',
+      'GORILLA · Schritt 2.2',
       `FPS       ${num(this.fps)} (${num(this.frameMs, 1)} ms)`,
       `Grafik    ${s.quality} · ${num(s.pixelRatio, 2)}× · ${s.renderWidth}×${s.renderHeight}`,
       `Zeichnen  ${s.calls} Aufrufe · ${num(s.triangles / 1000, 1)} Tsd. Dreiecke`,
@@ -127,8 +169,12 @@ export class Overlay {
       `Ton       ${soundText(s.sound)}`,
       `Position  ${num(p.x, 1)} / ${num(p.y, 1)} / ${num(p.z, 1)}`,
       `Blick     ${heading}° ${COMPASS[Math.round(heading / 45) % 8]} · Neigung ${num(s.pitch)}°`,
-      `Spieler   ${s.flying ? 'Flugmodus' : `${s.player.modeText} · ${num(s.player.speed, 1)} m/s`}`,
+      `Spieler   ${s.flying ? 'Flugmodus' : `${s.player.modeText} · ${num(s.player.speed, 1)} m/s · ${s.surface}`}`,
+      `Geräusch  ${noiseText(s.noise)}`,
       `Zustand   ${vitalsText(s.vitals)}`,
+      `Lampe     ${flashlightText(s.flashlight)}`,
+      `Ziel      ${targetText(s.interaction)}`,
+      ...gorilla,
       `Maus      ${s.locked ? 'eingefangen' : s.dragMode ? 'Ersatzmodus (Ziehen)' : 'frei'}`,
     ].join('\n');
   }

@@ -4,11 +4,14 @@
 import * as THREE from 'three';
 import { damp } from '../core/math.js';
 import { MAX_BATTERY } from './flashlight.js';
+import { ACTION_NOISE } from '../data/noise.js';
 import { CRATE, LANTERN_FLAME_Y, STUMP_HEIGHT, createBatteries, createCrate, createLantern, createStump } from '../world/props.js';
 
 const LID_OPEN = -1.95; // Deckel offen: lehnt etwas über die Senkrechte nach hinten (Bogenmaß)
 const LID_TIME = 0.6; // so lange schwingt der Deckel auf (s); passt zum Anschlag-Geräusch
-const LANTERN = { color: '#ff9b4f', intensity: 7, distance: 14, decay: 2 };
+// Die Laterne steht direkt auf dem Stumpf. Mit der physikalischen Abnahme (decay 2) wäre das Holz
+// darunter weiß überstrahlt und das Licht schon in 3 m kaum noch zu sehen – darum eine sanftere.
+const LANTERN = { color: '#ff9b4f', intensity: 2.6, distance: 16, decay: 1 };
 
 /**
  * Grundform. focus: Punkt, den man anschauen muss; size: Radius des Gegenstands (Meter) – große Dinge
@@ -56,6 +59,7 @@ class SupplyCrate extends Interactable {
     this.opened = true;
     this.openTime = 0;
     this.ctx.sounds.crateOpen(LID_TIME);
+    this.ctx.noise(this.focus, ACTION_NOISE.crate, 'Kiste geöffnet');
   }
 
   update(dt) {
@@ -91,7 +95,7 @@ class BatteryPack extends Interactable {
   }
 
   interact() {
-    const { flashlight, toast, sounds } = this.ctx;
+    const { flashlight, toast, sounds, noise } = this.ctx;
     if (flashlight.battery >= MAX_BATTERY * 0.98) {
       toast('Der Akku der Lampe ist noch voll');
       return;
@@ -101,6 +105,7 @@ class BatteryPack extends Interactable {
     this.model.visible = false;
     flashlight.refill();
     sounds.pickup();
+    noise(this.focus, ACTION_NOISE.batteries, 'Batterien');
     toast('Neue Batterien eingelegt – Akku voll');
   }
 
@@ -127,8 +132,14 @@ class Lantern extends Interactable {
 
   interact() {
     this.lit = !this.lit;
-    if (this.lit) this.ctx.sounds.ignite();
-    else this.ctx.sounds.douse();
+    const { sounds, noise } = this.ctx;
+    if (this.lit) {
+      sounds.ignite();
+      noise(this.focus, ACTION_NOISE.match, 'Streichholz');
+    } else {
+      sounds.douse();
+      noise(this.focus, ACTION_NOISE.douse, 'Laterne gelöscht');
+    }
     this.wait = this.lit ? 0.25 : 0; // erst das Streichholz, dann fängt der Docht Feuer
   }
 
@@ -158,7 +169,8 @@ class Lantern extends Interactable {
 /**
  * Verlassenes Lager vor dem Startpunkt. Die Plätze sind relativ zum Startblick angegeben
  * (ahead = Meter nach vorn, right = Meter nach rechts) und weichen Felsen und Stämmen aus.
- * ctx: { flashlight, sounds, toast } – was die Gegenstände zum Wirken brauchen.
+ * ctx: { flashlight, sounds, toast, noise } – was die Gegenstände zum Wirken brauchen;
+ * noise(position, reichweite, text) meldet ein Geräusch für die KI.
  */
 export class StartCamp {
   constructor({ terrain, collision, ctx, startYaw }) {
@@ -177,7 +189,7 @@ export class StartCamp {
     crateModel.group.position.set(c.x, crateY, c.z);
     crateModel.group.rotation.y = Math.atan2(-c.x, -c.z) + 0.35;
     const crate = new SupplyCrate(crateModel, ctx);
-    crate.collider = { x: c.x, z: c.z, r: 0.45 };
+    crate.collider = { x: c.x, z: c.z, r: 0.45, h: CRATE.height }; // h: über die Kiste hinweg kann man sehen
     crate.focus.set(c.x, crateY + CRATE.height, c.z);
 
     // Batterien liegen in der Kiste
@@ -203,12 +215,13 @@ export class StartCamp {
     light.name = 'Laternenlicht';
     light.position.set(lanternModel.group.position.x, lanternModel.group.position.y + LANTERN_FLAME_Y, lanternModel.group.position.z);
     const lantern = new Lantern(lanternModel, light, ctx);
-    lantern.collider = { x: s.x, z: s.z, r: 0.36 };
+    lantern.collider = { x: s.x, z: s.z, r: 0.36, h: STUMP_HEIGHT + LANTERN_FLAME_Y * 2 };
     lantern.focus.copy(light.position);
 
     this.group.add(crateModel.group, stump, lanternModel.group, light);
     this.colliders.push(crate.collider, lantern.collider);
     this.items = [crate, batteries, lantern];
+    this.lantern = lantern; // ihr Schein verrät dich dem Gorilla
   }
 
   update(dt) {

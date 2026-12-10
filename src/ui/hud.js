@@ -1,15 +1,19 @@
-// HUD: Gesundheit und Ausdauer als schmale Balken unten links, dazu der Bildschirm nach dem Tod.
-// Volle Balken blenden sich nach kurzer Zeit aus – im dunklen Wald soll wenig vom Bild ablenken.
+// HUD: Gesundheit, Ausdauer und Akku der Taschenlampe als schmale Balken unten links, ein Punkt in der
+// Bildmitte mit dem Hinweis, was E mit dem angeschauten Gegenstand tut, und der Bildschirm nach dem Tod.
+// Volle Balken blenden sich nach kurzer Zeit aus – im dunklen Wald soll wenig vom Bild ablenken. Den
+// Akku zeigt das HUD kurz nach dem Umschalten und dauerhaft, sobald er zur Neige geht.
 import { damp } from '../core/math.js';
 import { MAX_HEALTH, MAX_STAMINA } from '../game/vitals.js';
 
-const LINGER = 2.5; // so lange bleibt ein voller Balken nach der letzten Änderung sichtbar (s)
+const LINGER = 2.5; // so lange bleibt ein Balken nach der letzten Änderung sichtbar (s)
 const LAG_DELAY = 0.5; // so lange steht verlorene Gesundheit noch hell da, bevor der Balken nachrutscht (s)
 
-// Eigene, einfache Zeichen: ein Herz aus zwei Bögen und ein Blitz
+// Eigene, einfache Zeichen: ein Herz aus zwei Bögen, ein Blitz und eine Batterie mit Pol
 const ICON = {
   health: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5L1.6 7.6A3.5 3.5 0 1 1 8 5.5A3.5 3.5 0 1 1 14.4 7.6Z"/></svg>',
   stamina: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 0.8L3 9H7.2L6.2 15.2L13 7H8.8Z"/></svg>',
+  battery:
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M0.8 4.2H13.2V11.8H0.8Z M2.4 5.8V10.2H11.6V5.8Z M14 6.4H15.4V9.6H14Z"/></svg>',
 };
 
 export class Hud {
@@ -18,18 +22,25 @@ export class Hud {
     this.el.className = 'hud';
     this.el.innerHTML = `
       <div class="meter health" title="Gesundheit">${ICON.health}<div class="track"><div class="lag"></div><div class="fill"></div></div></div>
-      <div class="meter stamina" title="Ausdauer">${ICON.stamina}<div class="track"><div class="fill"></div></div></div>`;
+      <div class="meter stamina" title="Ausdauer">${ICON.stamina}<div class="track"><div class="fill"></div></div></div>
+      <div class="meter battery" title="Akku der Taschenlampe">${ICON.battery}<div class="track"><div class="fill"></div></div></div>`;
+    this.aimEl = document.createElement('div');
+    this.aimEl.className = 'aim';
+    this.promptEl = document.createElement('div');
+    this.promptEl.className = 'prompt';
+    this.promptEl.innerHTML = '<kbd>E</kbd><span></span>';
+    this.promptLabel = this.promptEl.querySelector('span');
+    this.promptText = '';
     this.deathEl = document.createElement('div');
     this.deathEl.className = 'death';
     this.deathEl.innerHTML = `
       <h1>Du bist tot</h1>
       <p class="cause"></p>
       <p class="again">Klicke oder drücke die <kbd>Leertaste</kbd>, um neu zu beginnen.</p>`;
-    root.append(this.el, this.deathEl);
+    root.append(this.el, this.aimEl, this.promptEl, this.deathEl);
     this.health = this.meter('.health');
     this.stamina = this.meter('.stamina');
-    this.exhausted = false;
-    this.low = false;
+    this.battery = this.meter('.battery');
   }
 
   meter(selector) {
@@ -48,21 +59,28 @@ export class Hud {
     };
   }
 
-  update(dt, vitals) {
-    this.updateMeter(this.health, vitals.health / MAX_HEALTH, dt, vitals.dead);
-    this.updateMeter(this.stamina, vitals.stamina / MAX_STAMINA, dt, vitals.dead);
-    if (vitals.exhausted !== this.exhausted) {
-      this.exhausted = vitals.exhausted;
-      this.stamina.el.classList.toggle('exhausted', this.exhausted);
-    }
-    const low = vitals.lowHealth > 0;
-    if (low !== this.low) {
-      this.low = low;
-      this.health.el.classList.toggle('low', low);
-    }
+  /** Einmal pro Bild. prompt: was E gerade tut („Kiste öffnen“) oder '' für nichts. */
+  update(dt, vitals, flashlight, prompt) {
+    const dead = vitals.dead;
+    this.updateMeter(this.health, vitals.health / MAX_HEALTH, dt, dead);
+    this.updateMeter(this.stamina, vitals.stamina / MAX_STAMINA, dt, dead);
+    // Der Akku sinkt, solange die Lampe brennt – darum zählt hier nicht jede Änderung, sondern das Umschalten.
+    this.updateMeter(this.battery, flashlight.charge, dt, dead, flashlight.sinceChange < LINGER || flashlight.low);
+    // classList.toggle mit festem Wert ändert nichts, wenn die Klasse schon stimmt – das kostet nichts.
+    this.health.el.classList.toggle('low', vitals.lowHealth > 0);
+    this.stamina.el.classList.toggle('exhausted', vitals.exhausted);
+    this.battery.el.classList.toggle('lit', flashlight.on);
+    this.battery.el.classList.toggle('low', flashlight.low);
+    this.battery.el.classList.toggle('critical', flashlight.critical);
+    this.aimEl.classList.toggle('hidden', dead);
+    this.setPrompt(dead ? '' : prompt);
   }
 
-  updateMeter(m, value, dt, hidden) {
+  /**
+   * Füllt einen Balken und blendet ihn ein oder aus. Ohne wanted ist er sichtbar, solange er nicht voll
+   * ist oder sich vor Kurzem geändert hat; wanted (true/false) bestimmt das stattdessen selbst.
+   */
+  updateMeter(m, value, dt, hidden, wanted = null) {
     if (Math.abs(value - m.value) > 1e-4) {
       if (value < m.value && m.lagValue <= m.value + 1e-4) m.lagWait = LAG_DELAY; // neuer Verlust: kurz stehen lassen
       m.value = value;
@@ -79,11 +97,20 @@ export class Hud {
       setScale(m, 'lag', 'shownLag', m.lagValue);
     }
 
-    const visible = !hidden && (value < 0.999 || m.linger > 0);
+    const visible = !hidden && (wanted ?? (value < 0.999 || m.linger > 0));
     if (visible !== m.visible) {
       m.visible = visible;
       m.el.classList.toggle('on', visible);
     }
+  }
+
+  /** Hinweis unter dem Punkt in der Mitte; beim Ausblenden bleibt der letzte Text stehen, bis er verschwunden ist. */
+  setPrompt(text) {
+    if (text === this.promptText) return;
+    this.promptText = text;
+    if (text) this.promptLabel.textContent = text;
+    this.promptEl.classList.toggle('on', Boolean(text));
+    this.aimEl.classList.toggle('target', Boolean(text));
   }
 
   showDeath(cause) {

@@ -11,11 +11,12 @@ const VOLUME_FADE = 0.05; // Zeitkonstante (s) für Lautstärkewechsel – ohne 
 const START_FADE = 0.6; // beim allerersten Start schwillt der Ton sanft an
 const MUFFLE_OPEN = 20000; // Grenzfrequenz des Dämpfers bei klarem Ton (Hz) …
 const MUFFLE_CLOSED = 320; // … und ganz dumpf
+const LISTENER_SMOOTH = 0.02; // Zeitkonstante (s), mit der die Ohren der Kamera folgen – ohne Knacken
 
 // Kanäle: welche Einstellung ihre Lautstärke bestimmt und ob der Dämpfer sie dumpf macht
 const BUSES = {
   ambience: { volume: 'volumeAmbience', muffled: true }, // Umgebung: Wind, später Regen, Vögel, Gewitter
-  effects: { volume: 'volumeEffects', muffled: true }, // Welt: später Schritte, Waffen, Türen, der Gorilla
+  effects: { volume: 'volumeEffects', muffled: true }, // Welt: Schritte, Gegenstände, der Gorilla, später Türen
   body: { volume: 'volumeEffects', muffled: false }, // eigener Körper: Atem, Herzschlag, Pfeifen im Ohr
 };
 
@@ -116,6 +117,30 @@ export class AudioEngine {
 
   busLevel(name) {
     return volumeToGain(this.settings.get(BUSES[name].volume));
+  }
+
+  /**
+   * Ohren des Spielers für Klänge mit Richtung (z. B. der Gorilla): Position, Blickrichtung und „oben“ der
+   * Kamera, jedes Bild. Ältere Browser kennen nur setPosition und setOrientation.
+   */
+  setListener(position, forward, up) {
+    if (!this.ctx) return;
+    const l = this.ctx.listener;
+    const t = this.ctx.currentTime;
+    if (l.positionX) {
+      l.positionX.setTargetAtTime(position.x, t, LISTENER_SMOOTH);
+      l.positionY.setTargetAtTime(position.y, t, LISTENER_SMOOTH);
+      l.positionZ.setTargetAtTime(position.z, t, LISTENER_SMOOTH);
+      l.forwardX.setTargetAtTime(forward.x, t, LISTENER_SMOOTH);
+      l.forwardY.setTargetAtTime(forward.y, t, LISTENER_SMOOTH);
+      l.forwardZ.setTargetAtTime(forward.z, t, LISTENER_SMOOTH);
+      l.upX.setTargetAtTime(up.x, t, LISTENER_SMOOTH);
+      l.upY.setTargetAtTime(up.y, t, LISTENER_SMOOTH);
+      l.upZ.setTargetAtTime(up.z, t, LISTENER_SMOOTH);
+    } else {
+      l.setPosition(position.x, position.y, position.z);
+      l.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
+    }
   }
 
   /** Macht die Welt dumpf (nicht den eigenen Körper): 0 = klar, 1 = wie benommen. Darf jedes Bild aufgerufen werden. */

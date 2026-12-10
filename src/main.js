@@ -40,6 +40,9 @@ async function start() {
   });
   await game.init();
   game.start();
+  // Nur beim Entwickeln: Zugriff auf das Spiel für Test-Skripte und die Browser-Konsole.
+  // Die veröffentlichte Fassung enthält diese Zeile nicht.
+  if (import.meta.env.DEV) window.gorilla = game;
   loading?.classList.add('done');
   setTimeout(() => loading?.remove(), 1000);
 }

@@ -89,7 +89,7 @@ kbd {
 }
 .debug.on { display: block; }
 
-/* HUD: Gesundheit und Ausdauer unten links; volle Balken blenden sich aus */
+/* HUD: Gesundheit, Ausdauer und Akku unten links; volle Balken blenden sich aus */
 .hud {
   position: absolute;
   left: 24px;
@@ -118,7 +118,64 @@ kbd {
 .hud .stamina .fill { background: rgba(216, 210, 194, 0.8); }
 .hud .stamina.exhausted { color: #d0712f; }
 .hud .stamina.exhausted .fill { background: #c4692a; animation: hud-blink 0.7s ease-in-out infinite; }
+/* Akku: grau bei ausgeschalteter Lampe, warmes Weiß wie ihr Licht, orange bei wenig Akku, blinkt kurz vor leer */
+.hud .battery { color: #8f8a80; }
+.hud .battery .fill { background: rgba(160, 155, 144, 0.6); }
+.hud .battery.lit { color: #efe4c4; }
+.hud .battery.lit .fill { background: rgba(239, 228, 196, 0.85); }
+.hud .battery.low { color: #d0712f; }
+.hud .battery.low .fill { background: #c4692a; }
+.hud .battery.critical .fill { animation: hud-blink 0.7s ease-in-out infinite; }
 @keyframes hud-blink { 50% { opacity: 0.35; } }
+
+/* Punkt in der Bildmitte. Schaut man einen Gegenstand an, legt sich ein Ring um ihn,
+   und darunter steht, was E tut. */
+.aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+  transition: background-color 0.15s ease, opacity 0.3s ease;
+}
+.aim::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.aim.target { background: #fff; }
+.aim.target::after { opacity: 1; transform: scale(1); }
+.aim.hidden { opacity: 0; }
+
+.prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 24px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.prompt.on { opacity: 1; transform: translate(-50%, 0); }
+.prompt kbd { margin: 0; }
 
 /* Bildschirm nach dem Tod */
 .death {
@@ -191,6 +248,19 @@ kbd {
 .admin .row span { opacity: 0.7; font-family: var(--mono); font-size: 12px; }
 .admin input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--accent); cursor: pointer; }
 .admin input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.admin .caption { margin-top: 14px; color: #fff; }
+.admin .caption + .buttons button { margin-top: 6px; }
+.admin select {
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: #1b1f24;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
 .admin .note { margin: 6px 0 0; font-size: 11px; line-height: 2; opacity: 0.7; }
 .admin .note kbd { font-size: 11px; }
 .admin button {
@@ -211,4 +281,18 @@ kbd {
   background: none;
   font-size: 18px;
   line-height: 1.2;
+}
+
+/* KI-Anzeige im Admin-Bereich: Namen der Orte und was der Gorilla gerade tut, über der Welt */
+.ai-labels { position: absolute; inset: 0; overflow: hidden; }
+.ai-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 7px;
+  border-left: 2px solid currentColor;
+  border-radius: 2px;
+  background: var(--panel);
+  font: 11px/1.45 var(--mono);
+  white-space: pre;
 }

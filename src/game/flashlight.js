@@ -2,9 +2,9 @@
 // schwächer und flackert, leer geht es aus. Ersatzbatterien liegen in der Welt; ab Schritt 3.3 kommen
 // sie ins Inventar.
 //
-// Das Licht kommt aus der rechten Hand etwas unter den Augen und folgt dem Blick mit leichter
-// Verzögerung. Weil es nicht genau aus dem Auge kommt, sieht man die Schatten der Stämme, und der
-// Lichtkegel schwankt beim Umsehen. Ein schwacher Schein im Nebel zeigt den Strahl selbst.
+// Das Licht kommt aus der rechten Hand etwas unter den Augen und zielt mit leichter Verzögerung auf
+// den Punkt, den man ansieht. Weil es nicht genau aus dem Auge kommt, sieht man die Schatten der
+// Stämme, und der Lichtkegel schwankt beim Umsehen. Ein schwacher Schein im Nebel zeigt den Strahl selbst.
 // Ausgeschaltet bleibt das Licht in der Szene und leuchtet nur mit Stärke 0 – sonst müsste die
 // Grafikkarte bei jedem Umschalten alle Materialien neu übersetzen, und das Bild würde ruckeln.
 import * as THREE from 'three';
@@ -21,11 +21,12 @@ const LAMP = {
   distance: 42, // Meter; dahinter wirkt das Licht nicht mehr
   angle: 0.38, // halber Öffnungswinkel, gut 21°
   penumbra: 0.6, // weicher Rand des Lichtkegels
-  decay: 1.6, // Abnahme mit der Entfernung (2 wäre physikalisch genau, wirkt im Spiel aber zu kurz)
+  decay: 1.3, // Abnahme mit der Entfernung (2 wäre physikalisch genau, reicht im Wald aber zu kurz)
 };
 const HAND = new THREE.Vector3(0.2, -0.26, -0.12); // Lampe relativ zum Auge: rechts, tiefer, etwas vor
 const FOLLOW = 13; // wie schnell der Lichtkegel dem Blick folgt (größer = schneller)
 const AIM_RANGE = 16; // so weit wird geprüft, worauf die Lampe zeigt (Meter)
+const CONVERGE_MIN = 1.2; // auf Punkte, die näher liegen, zielt die Lampe nicht – sie würde sonst quer leuchten
 const NEAR_FULL = 5; // ab dieser Entfernung zur angeleuchteten Fläche volle Helligkeit; näher gedämpft,
 const NEAR_MIN = 0.12; // aber nie unter diesen Anteil – sonst überstrahlt ein Stamm direkt vor der Lampe
 const BEAM_LENGTH = 14; // Länge des sichtbaren Scheins im Nebel (Meter)
@@ -44,7 +45,9 @@ export class Flashlight {
     this.onEmpty = null; // () => {}, wenn der Akku leer ist und die Lampe ausgeht
     this.time = 0;
     this.nearFactor = 1;
+    this.obstacle = null; // (origin, dir, max) => Entfernung: Bewegliches, auf das die Lampe zeigen kann (der Gorilla)
     this.aim = new THREE.Vector3(0, 0, -1); // Richtung des Lichts, folgt dem Blick verzögert
+    this.goal = new THREE.Vector3(0, 0, -1); // dorthin will das Licht gerade zeigen
     this.view = new THREE.Vector3();
 
     const light = new THREE.SpotLight(LAMP.color, 0, LAMP.distance, LAMP.angle, LAMP.penumbra, LAMP.decay);
@@ -72,6 +75,16 @@ export class Flashlight {
     return this.battery / MAX_BATTERY;
   }
 
+  /** Wenig Akku: Das Licht wird schon schwächer. */
+  get low() {
+    return this.battery < DIM_BELOW;
+  }
+
+  /** Fast leer: Das Licht flackert. */
+  get critical() {
+    return this.battery < FLICKER_BELOW;
+  }
+
   /** Schaltet um. Gibt 'on', 'off' oder 'empty' (Akku leer, bleibt aus) zurück. */
   toggle() {
     if (!this.on && this.battery <= 0) return 'empty';
@@ -82,7 +95,12 @@ export class Flashlight {
 
   /** Neue Batterien: Akku voll. */
   refill() {
-    this.battery = MAX_BATTERY;
+    this.setBattery(MAX_BATTERY);
+  }
+
+  /** Akku auf einen Wert (0 … MAX_BATTERY) setzen; das HUD zeigt den Balken dann kurz. */
+  setBattery(value) {
+    this.battery = clamp(value, 0, MAX_BATTERY);
     this.sinceChange = 0;
   }
 
@@ -110,11 +128,18 @@ export class Flashlight {
     this.level = damp(this.level, this.on ? this.brightness() : 0, 25, dt);
     if (this.level < 0.002) this.level = 0;
 
-    // In der Hand: Position folgt der Kamera sofort, die Richtung mit leichter Verzögerung
+    // In der Hand: Position folgt der Kamera sofort, die Richtung mit leichter Verzögerung. Die Lampe
+    // zielt auf den angeschauten Punkt – so liegt der Lichtfleck auch aus der Nähe in der Bildmitte.
     const light = this.light;
     light.position.copy(HAND).applyQuaternion(camera.quaternion).add(camera.position);
     camera.getWorldDirection(this.view);
-    this.aim.lerp(this.view, 1 - Math.exp(-FOLLOW * dt)).normalize();
+    if (this.on || this.level > 0) {
+      const look = Math.max(CONVERGE_MIN, this.aimDistance(camera.position, this.view));
+      this.goal.copy(camera.position).addScaledVector(this.view, look).sub(light.position).normalize();
+    } else {
+      this.goal.copy(this.view);
+    }
+    this.aim.lerp(this.goal, 1 - Math.exp(-FOLLOW * dt)).normalize();
     light.target.position.copy(light.position).addScaledVector(this.aim, 10);
 
     const strength = this.level * this.flicker();
@@ -154,7 +179,7 @@ export class Flashlight {
     return wave > 0.45 - 0.35 * low ? 0.2 : 1;
   }
 
-  /** Entfernung bis zur ersten Fläche in Richtung dir: Boden, Stamm oder Felsen (höchstens AIM_RANGE). */
+  /** Entfernung bis zur ersten Fläche in Richtung dir: Boden, Stamm, Felsen oder Gorilla (höchstens AIM_RANGE). */
   aimDistance(origin, dir) {
     let hit = AIM_RANGE;
     const step = 0.5;
@@ -170,6 +195,7 @@ export class Flashlight {
     if (Math.hypot(dir.x, dir.z) > 0.05) {
       hit *= this.collision.raycast(origin.x, origin.z, origin.x + dir.x * hit, origin.z + dir.z * hit);
     }
+    if (this.obstacle) hit = this.obstacle(origin, dir, hit); // sonst überstrahlt ihn die Lampe aus der Nähe
     return Math.max(0.3, hit);
   }
 }
